@@ -4,7 +4,9 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Node.js Version](https://img.shields.io/badge/node-%3E%3D18.0.0-brightgreen)](https://nodejs.org/)
 
-A Node.js boilerplate built following **Domain-Driven Design (DDD)** principles. This project demonstrates clean architecture with a clear separation of concerns between domain, application, infrastructure, and presentation layers.
+A Node.js boilerplate built following **Domain-Driven Design (DDD)** and **Ports &
+Adapters (Hexagonal Architecture)** principles. Modules keep the domain and
+application core independent from their HTTP and infrastructure adapters.
 
 ## Features
 
@@ -35,29 +37,22 @@ A Node.js boilerplate built following **Domain-Driven Design (DDD)** principles.
 
 ## Architecture
 
-The application follows Domain-Driven Design (DDD) principles. See [Architecture Documentation](docs/ARCHITECTURE.md) for details.
+The application follows DDD and Ports & Adapters principles. It is being migrated
+from a layer-first layout to a module-first layout. See [Architecture Documentation](docs/ARCHITECTURE.md)
+for the target map and a safe migration exercise.
+
+The local Artisan-like module scaffolder is described in [Module Generator Documentation](docs/MODULE_GENERATOR.md).
 
 ```
 src/
-├── domain/           # Core business logic (entities, repositories interfaces)
-│   ├── task/         # Task entity and repository interface
-│   ├── user/         # User entity and repository interface
-│   └── services/     # Domain service interfaces
-├── application/      # Use cases (orchestrates domain operations)
-│   └── usecases/     # create-task-use-case, update-user-name-use-case, etc.
-├── infrastructure/   # Technical implementations
-│   ├── database/     # MongoDB connection
-│   ├── task/         # Task repository implementation
-│   ├── user/         # User repository implementation
-│   ├── logger/       # Winston logger
-│   └── services/     # Email service implementation
-├── presentation/     # HTTP layer (routes, controllers)
-│   ├── auth/         # Authentication endpoints
-│   ├── task/         # Task endpoints
-│   ├── user/         # User endpoints
-│   └── middlewares/  # Error handling, validation, rate limiting
-└── shared/           # Shared utilities
-    └── errors/       # Custom error classes
+├── modules/
+│   ├── auth/         # application, domain, infrastructure, presentation
+│   ├── task/         # application, domain, infrastructure, presentation
+│   └── user/         # optional profile module
+├── shared/            # errors, DI container and cross-module HTTP concerns
+├── infrastructure/    # application-wide database and logging setup
+├── app.ts             # Express setup and module composition
+└── server.ts          # Process startup
 ```
 
 ## Getting Started
