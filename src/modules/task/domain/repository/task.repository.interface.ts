@@ -1,5 +1,5 @@
-import { Id } from '../../../../shared/domain/value-object/id.vo.js';
-import { Task } from '../entity/task.entity.js';
+import { Id } from '@/shared/domain/value-object/id.vo';
+import { Task } from '@/modules/task/domain/entity/task.entity';
 
 export abstract class ITaskRepository {
     abstract findAll(): Promise<Task[]>;

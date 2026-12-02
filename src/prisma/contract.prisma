@@ -1,0 +1,7 @@
+// use prisma-8
+
+model Task {
+  id    String  @id
+  title String
+  done  Boolean @default(false)
+}

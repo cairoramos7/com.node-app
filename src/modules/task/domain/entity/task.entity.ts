@@ -1,5 +1,5 @@
-import { MissingArgumentException } from '../../../../shared/domain/exception/missing-argument.exception.js';
-import { Id } from '../../../../shared/domain/value-object/id.vo.js';
+import { MissingArgumentException } from '@/shared/domain/exception/missing-argument.exception';
+import { Id } from '@/shared/domain/value-object/id.vo';
 
 export interface TaskProps {
     title: string;
@@ -36,6 +36,10 @@ export class Task {
             title: props.title,
             done: false,
         });
+    }
+
+    static restore(id: Id, props: TaskProps): Task {
+        return new Task(id, props);
     }
 
     update(props: UpdateTaskProps): void {

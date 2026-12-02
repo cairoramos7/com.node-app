@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Id } from '../../../../shared/domain/value-object/id.vo.js';
-import { ITaskRepository } from '../../domain/repository/task.repository.interface.js';
+import { Id } from '@/shared/domain/value-object/id.vo';
+import { ITaskRepository } from '@/modules/task/domain/repository/task.repository.interface';
 
 @Injectable()
 export class GetTaskByIdUseCase {

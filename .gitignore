@@ -90,4 +90,10 @@ typings
 package-lock.json
 
 .agent
+.agents
+.claude
+.cursor
+.devin
 .serena
+node_modules/
+dist/

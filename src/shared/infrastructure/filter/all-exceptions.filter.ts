@@ -1,6 +1,6 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus } from '@nestjs/common';
 import { Response } from 'express';
-import { DomainException } from '../../domain/exception/domain.exception.js';
+import { DomainException } from '@/shared/domain/exception/domain.exception';
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -35,17 +35,28 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     private resolveBody(exception: unknown, status: number): Record<string, unknown> {
         if (exception instanceof DomainException) {
-            return { statusCode: status, message: exception.message };
+            return {
+                statusCode: status,
+                message: exception.message,
+            };
         }
 
         if (exception instanceof HttpException) {
             const payload = exception.getResponse();
 
-            return typeof payload === 'string'
-                ? { statusCode: status, message: payload }
-                : { ...payload };
+            if (typeof payload === 'string') {
+                return {
+                    statusCode: status,
+                    message: payload,
+                };
+            }
+
+            return { ...payload };
         }
 
-        return { statusCode: status, message: 'Internal server error' };
+        return {
+            statusCode: status,
+            message: 'Internal server error',
+        };
     }
 }

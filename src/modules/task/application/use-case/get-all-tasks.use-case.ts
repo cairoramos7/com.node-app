@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ITaskRepository } from '../../domain/repository/task.repository.interface.js';
+import { ITaskRepository } from '@/modules/task/domain/repository/task.repository.interface';
 
 @Injectable()
 export class GetAllTasksUseCase {

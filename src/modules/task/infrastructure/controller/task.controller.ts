@@ -10,14 +10,14 @@ import {
     Post,
     Put,
 } from '@nestjs/common';
-import { CreateTaskUseCase } from '../../application/use-case/create-task.use-case.js';
-import { DeleteTaskUseCase } from '../../application/use-case/delete-task.use-case.js';
-import { GetAllTasksUseCase } from '../../application/use-case/get-all-tasks.use-case.js';
-import { GetTaskByIdUseCase } from '../../application/use-case/get-task-by-id.use-case.js';
-import { UpdateTaskUseCase } from '../../application/use-case/update-task.use-case.js';
-import { CreateTaskDto } from '../../application/dto/create-task.dto.js';
-import { UpdateTaskDto } from '../../application/dto/update-task.dto.js';
-import { HTTP_CODE_METADATA } from '@nestjs/common/constants.js';
+import { CreateTaskUseCase } from '@/modules/task/application/use-case/create-task.use-case';
+import { DeleteTaskUseCase } from '@/modules/task/application/use-case/delete-task.use-case';
+import { GetAllTasksUseCase } from '@/modules/task/application/use-case/get-all-tasks.use-case';
+import { GetTaskByIdUseCase } from '@/modules/task/application/use-case/get-task-by-id.use-case';
+import { UpdateTaskUseCase } from '@/modules/task/application/use-case/update-task.use-case';
+import { CreateTaskDto } from '@/modules/task/application/dto/create-task.dto';
+import { UpdateTaskDto } from '@/modules/task/application/dto/update-task.dto';
+import { HTTP_CODE_METADATA } from '@nestjs/common/constants';
 
 @Controller('task')
 export class TaskController {

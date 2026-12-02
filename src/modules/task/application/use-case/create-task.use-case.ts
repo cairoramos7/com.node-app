@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { Id } from '../../../../shared/domain/value-object/id.vo.js';
-import { ITaskRepository } from '../../domain/repository/task.repository.interface.js';
-import { Task } from '../../domain/entity/task.entity.js';
-import { CreateTaskDto } from '../dto/create-task.dto.js';
+import { Id } from '@/shared/domain/value-object/id.vo';
+import { ITaskRepository } from '@/modules/task/domain/repository/task.repository.interface';
+import { Task } from '@/modules/task/domain/entity/task.entity';
+import { CreateTaskDto } from '@/modules/task/application/dto/create-task.dto';
 
 @Injectable()
 export class CreateTaskUseCase {

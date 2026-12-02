@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { ITaskRepository } from '../../domain/repository/task.repository.interface.js';
-import { Task } from '../../domain/entity/task.entity.js';
-import { Id } from '../../../../shared/domain/value-object/id.vo.js';
+import { ITaskRepository } from '@/modules/task/domain/repository/task.repository.interface';
+import { Task } from '@/modules/task/domain/entity/task.entity';
+import { Id } from '@/shared/domain/value-object/id.vo';
 
 @Injectable()
 export class InMemoryTaskRepository implements ITaskRepository {

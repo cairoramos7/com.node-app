@@ -1,5 +1,5 @@
 import { v7 as uuidv7, validate as uuidValidate, version as uuidVersion } from 'uuid';
-import { InvalidException } from '../exception/invalid.exception.js';
+import { InvalidException } from '@/shared/domain/exception/invalid.exception';
 
 export class Id {
     private constructor(private readonly value: string) {}

@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { ITaskRepository } from '../../domain/repository/task.repository.interface.js';
-import { UpdateTaskDto } from '../dto/update-task.dto.js';
-import { Id } from '../../../../shared/domain/value-object/id.vo.js';
+import { ITaskRepository } from '@/modules/task/domain/repository/task.repository.interface';
+import { UpdateTaskDto } from '@/modules/task/application/dto/update-task.dto';
+import { Id } from '@/shared/domain/value-object/id.vo';
 
 @Injectable()
 export class UpdateTaskUseCase {
