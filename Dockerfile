@@ -1,5 +1,5 @@
 # Build stage
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS builder
 
 # Install pnpm
 RUN corepack enable && corepack prepare pnpm@9.15.4 --activate
@@ -15,11 +15,14 @@ RUN pnpm install --frozen-lockfile
 # Copy source code
 COPY . .
 
-# Build TypeScript to dist
+# Build (rspack via Nest CLI) to dist
 RUN pnpm build
 
+# Create the SQLite database file from the committed Prisma contract
+RUN npx prisma db init
+
 # Production stage
-FROM node:20-alpine AS production
+FROM node:24-alpine AS production
 
 # Install pnpm
 RUN corepack enable && corepack prepare pnpm@9.15.4 --activate
@@ -36,8 +39,9 @@ COPY package.json pnpm-lock.yaml* ./
 # Install production dependencies only
 RUN pnpm install --frozen-lockfile --prod
 
-# Copy built artifacts from builder
+# Copy built artifacts and the seeded SQLite database from the builder
 COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/app.db ./app.db
 
 # Change ownership to non-root user
 RUN chown -R nodejs:nodejs /app

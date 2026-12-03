@@ -14,7 +14,11 @@ export class UpdateTaskUseCase {
             throw new NotFoundException('Task not found');
         }
 
-        task.update(props);
+        task.update({
+            title: props.title,
+            done: props.done,
+            projectId: props.projectId !== undefined ? Id.from(props.projectId) : undefined,
+        });
 
         return this.taskRepository.update(task);
     }

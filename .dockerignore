@@ -15,4 +15,12 @@ tests
 .editorconfig
 .vscode
 .idea
+.claude
+.agent
+.agents
+.cursor
+.devin
+.serena
 *.log
+dist
+app.db

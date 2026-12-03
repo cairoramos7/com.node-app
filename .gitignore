@@ -97,3 +97,11 @@ package-lock.json
 .serena
 node_modules/
 dist/
+
+
+# SQLite - banco local, não commitar
+app.db
+*.db
+*.db-journal
+*.db-wal
+*.db-shm

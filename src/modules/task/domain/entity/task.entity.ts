@@ -4,10 +4,12 @@ import { Id } from '@/shared/domain/value-object/id.vo';
 export interface TaskProps {
     title: string;
     done: boolean;
+    projectId: Id | null;
 }
 
 export interface CreateTaskProps {
     title: string;
+    projectId?: Id | null;
 }
 
 export type UpdateTaskProps = Partial<TaskProps>;
@@ -16,17 +18,20 @@ export interface TaskJson {
     id: string;
     title: string;
     done: boolean;
+    projectId: string | null;
 }
 
 export class Task {
     public readonly id: Id;
     public title: string;
     public done: boolean;
+    public projectId: Id | null;
 
     private constructor(id: Id, props: TaskProps) {
         this.id = id;
         this.title = props.title;
         this.done = props.done;
+        this.projectId = props.projectId;
 
         this.validate();
     }
@@ -35,6 +40,7 @@ export class Task {
         return new Task(id, {
             title: props.title,
             done: false,
+            projectId: props.projectId ?? null,
         });
     }
 
@@ -51,6 +57,10 @@ export class Task {
             this.done = props.done;
         }
 
+        if (props.projectId !== undefined) {
+            this.projectId = props.projectId;
+        }
+
         this.validate();
     }
 
@@ -59,6 +69,7 @@ export class Task {
             id: this.id.toValue(),
             title: this.title,
             done: this.done,
+            projectId: this.projectId ? this.projectId.toValue() : null,
         };
     }
 

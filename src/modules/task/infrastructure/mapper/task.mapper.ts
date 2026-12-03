@@ -5,6 +5,7 @@ interface TaskRow {
     id: string;
     title: string;
     done: boolean;
+    projectId: string | null;
 }
 
 export class TaskMapper {
@@ -13,6 +14,7 @@ export class TaskMapper {
             id: task.id.toValue(),
             title: task.title,
             done: task.done,
+            projectId: task.projectId ? task.projectId.toValue() : null,
         };
     }
 
@@ -20,6 +22,7 @@ export class TaskMapper {
         return Task.restore(Id.from(row.id), {
             title: row.title,
             done: row.done,
+            projectId: row.projectId ? Id.from(row.projectId) : null,
         });
     }
 }

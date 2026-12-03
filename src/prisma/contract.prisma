@@ -1,7 +1,16 @@
 // use prisma-8
-
 model Task {
-  id    String  @id
-  title String
-  done  Boolean @default(false)
+  id        String   @id
+  title     String
+  done      Boolean  @default(false)
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id])
+}
+
+model Project {
+  id          String @id
+  name        String
+  description String
+  maxTasks    Int
+  tasks       Task[]
 }

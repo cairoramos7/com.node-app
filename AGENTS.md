@@ -1,55 +1,55 @@
 # AGENTS.md
 
-Regras do projeto pra qualquer agente de IA trabalhando neste repositório.
+Project rules for any AI agent working in this repository.
 
-## Arquitetura
+## Architecture
 
-NestJS + DDD, organizado por módulo em `src/modules/<nome>/`:
+NestJS + DDD, organized by module under `src/modules/<name>/`:
 
 ```
-domain/            # regra de negócio pura
+domain/            # pure business logic
 ├── entity/
-└── repository/     # abstract class, nunca implementação
-application/        # orquestração (use cases), sem regra de negócio
+└── repository/     # abstract class, never an implementation
+application/        # orchestration (use cases), no business logic
 ├── dto/
 └── use-case/
-infrastructure/      # Nest, HTTP, banco, qualquer framework
+infrastructure/      # Nest, HTTP, database, any framework
 ├── controller/
-└── repository/      # implementação concreta do port do domain
+└── repository/      # concrete implementation of the domain's port
 ```
 
-`src/shared/` segue a mesma divisão (`domain/` e `infrastructure/`) pra código comum a todos os módulos.
+`src/shared/` follows the same split (`domain/` and `infrastructure/`) for code shared across all modules.
 
-**Regra de dependência (nunca violar):**
+**Dependency rule (never violate):**
 
 ```
-domain        → só shared/domain
+domain        → only shared/domain
 application   → domain
-infrastructure → domain + application + libs de framework
+infrastructure → domain + application + framework libs
 ```
 
-Nunca o inverso. `domain` não importa `@nestjs/*`, Express, banco, nem nada de outro módulo.
+Never the other way around. `domain` never imports `@nestjs/*`, Express, a database driver, or anything from another module.
 
-Documentação detalhada do módulo Task (referência de como tudo isso se aplica na prática) em `docs/TASK_MODULE_STRUCTURE.md`. Guias de outros módulos (ainda não implementados) em `docs/MODULE_*.md`.
+Detailed documentation for the Task module (a reference for how all of this applies in practice) lives in `docs/TASK_MODULE_STRUCTURE.md`. Guides for other modules live in `docs/MODULE_*.md` (some, like `MODULE_PROJECT.md`, have already been implemented — the doc stands as a record of the design decision, not as "not built yet").
 
-## Convenções
+## Conventions
 
-- **Arquivos**: kebab-case (`create-task.use-case.ts`).
-- **Imports ESM**: relativos terminam em `.js`, mesmo em arquivo `.ts` (`moduleResolution: nodenext`).
-- **Entidade**: construtor privado, chama `validate()` no construtor e de novo no final de qualquer método que mude estado (depois de aplicar a mudança, nunca antes). Criação via factory estático (`Entity.create(id, props)`).
-- **Repository**: `abstract class` em `domain/repository` — é o próprio token de injeção do Nest, sem `Symbol`/`@Inject`. Métodos recebem e devolvem a entidade inteira, nunca DTO, nunca `id` + dados soltos.
-- **DTO**: fica em `application/dto`, com `class-validator`. Nunca entra no domain nem no repository.
-- **Exception de domínio**: estende `DomainException` (`shared/domain/exception/domain.exception.ts`), nunca `Error` puro nem `HttpException` — o domain não conhece HTTP. A tradução pra status HTTP é feita pelo `AllExceptionsFilter` global (`shared/infrastructure/filter`).
-- **Controller**: devolve `entity.toJson()`, nunca a entidade crua (vazaria value objects como `Id`).
-- **Arrow functions**: sempre corpo de bloco com `return`, nunca retorno implícito.
+- **Files**: kebab-case (`create-task.use-case.ts`).
+- **Imports**: always via the `@/...` alias (never `../../../../`), no extension (`@/shared/domain/value-object/id.vo`, not `.js`). Build runs through the Nest CLI with the `rspack` builder (`nest-cli.json`), `moduleResolution: "bundler"` in `tsconfig.json` — no longer `nodenext`. An import within the same directory (`./create-task.dto`) can stay relative, without an extension; any `../` must become an alias.
+- **Entity**: private constructor, calls `validate()` in the constructor and again at the end of any state-mutating method (after applying the change, never before). Created via a static factory (`Entity.create(id, props)`).
+- **Repository**: an `abstract class` in `domain/repository` — it is itself the Nest injection token, no `Symbol`/`@Inject`. Methods take and return the whole entity, never a DTO, never loose `id` + data.
+- **DTO**: lives in `application/dto`, using `class-validator`. Never reaches the domain or the repository.
+- **Domain exception**: extends `DomainException` (`shared/domain/exception/domain.exception.ts`), never a plain `Error` nor an `HttpException` — the domain doesn't know about HTTP. Translation to an HTTP status happens in the global `AllExceptionsFilter` (`shared/infrastructure/filter`).
+- **Controller**: returns `entity.toJson()`, never the raw entity (it would leak value objects such as `Id`).
+- **Arrow functions**: always a block body with `return`, never an implicit return.
 
-## O que evitar
+## What to avoid
 
-- Regra de negócio no controller ou no use case — fica na entidade.
-- Controller ou use case chamando `infrastructure` de outro módulo diretamente.
-- `domain` importando de `infrastructure`, de `application`, ou de outro módulo.
-- Perguntar "como o produto X faz" como referência — usar opções concretas e nomeadas.
+- Business logic in the controller or the use case — it belongs in the entity.
+- A controller or use case calling another module's `infrastructure` directly.
+- `domain` importing from `infrastructure`, from `application`, or from another module.
+- Asking "how does product X do it" as a reference — use concrete, named options instead.
 
-## Testes e verificação
+## Testing and verification
 
-Depois de qualquer mudança: `npx tsc --noEmit -p .` precisa passar limpo. Formatar com `npx prettier --write <arquivos tocados>` antes de considerar terminado.
+After any change: `npx tsc --noEmit -p .` must pass clean. Format with `npx prettier --write <touched files>` before considering it done.

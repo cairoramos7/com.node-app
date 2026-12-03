@@ -11,6 +11,7 @@ export class CreateTaskUseCase {
     async execute(createTaskDto: CreateTaskDto) {
         const task = Task.create(Id.generate(), {
             title: createTaskDto.title,
+            projectId: createTaskDto.projectId ? Id.from(createTaskDto.projectId) : null,
         });
 
         return this.taskRepository.create(task);

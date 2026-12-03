@@ -1,5 +1,5 @@
 import { Global, Module, OnModuleDestroy } from '@nestjs/common';
-import { db } from './db';
+import { db } from '@/prisma/db';
 
 export const DB = Symbol('DB');
 
