@@ -1,51 +1,44 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { IProjectRepository } from '../../domain/repository/project.repository.interface';
-import { DB } from '@/shared/infrastructure/prisma/db.module';
-import { db as dbClient } from '@/prisma/db';
+import { PrismaClient } from '@/generated/prisma/client';
+import { PrismaService } from '@/shared/infrastructure/database/prisma.service';
+import { IProjectRepository } from '@/modules/project/domain/repository/project.repository.interface';
+import { Project } from '@/modules/project/domain/entity/project.entity';
+import { ProjectMapper } from '@/modules/project/infrastructure/mapper/project.mapper';
 import { Id } from '@/shared/domain/value-object/id.vo';
-import { Project } from '../../domain/entity/project.entity';
-import { ProjectMapper } from '../mapper/project.mapper';
 
 @Injectable()
 export class PrismaProjectRepository implements IProjectRepository {
-    constructor(@Inject(DB) private readonly db: typeof dbClient) {}
+    constructor(@Inject(PrismaService) private readonly db: PrismaClient) {}
 
     async findAll(): Promise<Project[]> {
-        const result = await this.db.orm.Project.all();
-        return result.map((item) => {
-            return ProjectMapper.toDomain(item);
+        const rows = await this.db.project.findMany();
+        return rows.map((row) => {
+            return ProjectMapper.toDomain(row);
         });
     }
 
     async findById(id: Id): Promise<Project | null> {
-        const result = await this.db.orm.Project.where({
-            id: id.toValue(),
-        }).first();
-
-        if (!result) return null;
-
-        return ProjectMapper.toDomain(result);
+        const row = await this.db.project.findUnique({ where: { id: id.toValue() } });
+        return row ? ProjectMapper.toDomain(row) : null;
     }
 
     async create(project: Project): Promise<Project> {
-        const result = await this.db.orm.Project.create(ProjectMapper.toPersistence(project));
-
-        return ProjectMapper.toDomain(result);
+        const row = await this.db.project.create({ data: ProjectMapper.toPersistence(project) });
+        return ProjectMapper.toDomain(row);
     }
 
     async update(project: Project): Promise<Project> {
-        const result = await this.db.orm.Project.where({
-            id: project.id.toValue(),
-        }).update(ProjectMapper.toPersistence(project));
-
-        if (!result) throw new NotFoundException('Task not found');
-
-        return ProjectMapper.toDomain(result);
+        const result = await this.db.project.updateMany({
+            where: { id: project.id.toValue() },
+            data: ProjectMapper.toPersistence(project),
+        });
+        if (!result.count) {
+            throw new NotFoundException('Project not found');
+        }
+        return project;
     }
 
     async delete(id: Id): Promise<void> {
-        await this.db.orm.Project.where({
-            id: id.toValue(),
-        }).delete();
+        await this.db.project.deleteMany({ where: { id: id.toValue() } });
     }
 }

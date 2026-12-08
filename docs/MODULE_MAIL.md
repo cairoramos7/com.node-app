@@ -79,8 +79,14 @@ O listener não importa nada de `modules/task`. Importa só os contratos neutros
 import { Injectable } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { IMailSender } from '../../../../shared/domain/mail/mail-sender.interface.js';
-import { TASK_CREATED_EVENT, TaskCreatedContract } from '../../../../shared/contracts/task/task-created.contract.js';
-import { TASK_DELETED_EVENT, TaskDeletedContract } from '../../../../shared/contracts/task/task-deleted.contract.js';
+import {
+    TASK_CREATED_EVENT,
+    TaskCreatedContract,
+} from '../../../../shared/contracts/task/task-created.contract.js';
+import {
+    TASK_DELETED_EVENT,
+    TaskDeletedContract,
+} from '../../../../shared/contracts/task/task-deleted.contract.js';
 
 @Injectable()
 export class TaskMailListener {
@@ -91,7 +97,7 @@ export class TaskMailListener {
         await this.mailSender.send(
             'team@example.com',
             'Nova task criada',
-            `A task "${event.task.title}" foi criada.`,
+            `A task "${event.task.title}" foi criada.`
         );
     }
 
@@ -100,7 +106,7 @@ export class TaskMailListener {
         await this.mailSender.send(
             'team@example.com',
             'Task removida',
-            `A task ${event.taskId} foi removida.`,
+            `A task ${event.taskId} foi removida.`
         );
     }
 }

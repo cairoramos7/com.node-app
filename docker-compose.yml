@@ -10,7 +10,7 @@ services:
             - NODE_ENV=production
             - PORT=3000
         volumes:
-            - app_db:/app/app.db
+            - app_db:/app/data
         networks:
             - com-node-app-network
         restart: unless-stopped

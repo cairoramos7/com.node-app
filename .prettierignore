@@ -4,3 +4,5 @@ dist
 *.log
 .env*
 pnpm-lock.yaml
+
+src/generated/prisma

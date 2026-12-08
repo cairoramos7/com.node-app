@@ -24,3 +24,6 @@ tests
 *.log
 dist
 app.db
+
+src/generated
+*.db

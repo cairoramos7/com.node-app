@@ -1,4 +1,23 @@
-import { PartialType } from '@nestjs/mapped-types';
-import { CreateProjectDto } from './create-project.dto.js';
+import { IsIn, IsNotEmpty, IsString, ValidateIf } from 'class-validator';
 
-export class UpdateProjectDto extends PartialType(CreateProjectDto) {}
+export class UpdateProjectDto {
+    @ValidateIf((_, value) => {
+        return value !== undefined;
+    })
+    @IsIn([], { message: 'maxTasks cannot be changed after creation' })
+    maxTasks?: never;
+
+    @ValidateIf((_, value) => {
+        return value !== undefined;
+    })
+    @IsString()
+    @IsNotEmpty()
+    name?: string;
+
+    @ValidateIf((_, value) => {
+        return value !== undefined;
+    })
+    @IsString()
+    @IsNotEmpty()
+    description?: string;
+}

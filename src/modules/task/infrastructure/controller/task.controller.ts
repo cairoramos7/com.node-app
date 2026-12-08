@@ -8,8 +8,9 @@ import {
     Param,
     Patch,
     Post,
-    Put,
 } from '@nestjs/common';
+import { AddTagToTaskUseCase } from '@/modules/task/application/use-case/add-tag-to-task.use-case';
+import { GetTaskTagsUseCase } from '@/modules/task/application/use-case/get-task-tags.use-case';
 import { CreateTaskUseCase } from '@/modules/task/application/use-case/create-task.use-case';
 import { DeleteTaskUseCase } from '@/modules/task/application/use-case/delete-task.use-case';
 import { GetAllTasksUseCase } from '@/modules/task/application/use-case/get-all-tasks.use-case';
@@ -17,11 +18,14 @@ import { GetTaskByIdUseCase } from '@/modules/task/application/use-case/get-task
 import { UpdateTaskUseCase } from '@/modules/task/application/use-case/update-task.use-case';
 import { CreateTaskDto } from '@/modules/task/application/dto/create-task.dto';
 import { UpdateTaskDto } from '@/modules/task/application/dto/update-task.dto';
-import { HTTP_CODE_METADATA } from '@nestjs/common/constants';
+import { RemoveTagFromTaskUseCase } from '@/modules/task/application/use-case/remove-tag-from-task.use-case';
 
 @Controller('task')
 export class TaskController {
     constructor(
+        private readonly removeTagFromTaskUseCase: RemoveTagFromTaskUseCase,
+        private readonly addTagToTaskUseCase: AddTagToTaskUseCase,
+        private readonly getTaskTagsUseCase: GetTaskTagsUseCase,
         private readonly createTaskUseCase: CreateTaskUseCase,
         private readonly deleteTaskUseCase: DeleteTaskUseCase,
         private readonly getAllTasksUseCase: GetAllTasksUseCase,
@@ -40,6 +44,28 @@ export class TaskController {
         const result = await this.getAllTasksUseCase.execute();
 
         return result.map((t) => t.toJson());
+    }
+
+    @Post(':id/tags/:tagId')
+    async addTag(@Param('id') id: string, @Param('tagId') tagId: string) {
+        return (await this.addTagToTaskUseCase.execute(id, tagId)).toJson();
+    }
+
+    @Delete(':id/tags/:tagId')
+    @HttpCode(HttpStatus.NO_CONTENT)
+    async removeTag(@Param('id') id: string, @Param('tagId') tagId: string): Promise<void> {
+        await this.removeTagFromTaskUseCase.execute(id, tagId);
+    }
+
+    @Get(':id/tags')
+    async getTags(@Param('id') id: string) {
+        const { task, tags } = await this.getTaskTagsUseCase.execute(id);
+        return {
+            ...task.toJson(),
+            tags: tags.map((tag) => {
+                return tag.toJson();
+            }),
+        };
     }
 
     @Get(':id')

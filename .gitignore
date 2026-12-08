@@ -105,3 +105,6 @@ app.db
 *.db-journal
 *.db-wal
 *.db-shm
+
+# Prisma Client gerado
+src/generated/prisma/

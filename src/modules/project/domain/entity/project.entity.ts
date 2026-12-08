@@ -18,14 +18,21 @@ export interface ProjectProps {
 
 export class Project {
     public readonly id: Id;
-    public name: string;
-    public description: string;
+    private _name: string;
+    private _description: string;
+
+    get name(): string {
+        return this._name;
+    }
+    get description(): string {
+        return this._description;
+    }
     public readonly maxTasks: number;
 
     private constructor(id: Id, props: ProjectProps) {
         this.id = id;
-        this.name = props.name;
-        this.description = props.description;
+        this._name = props.name;
+        this._description = props.description;
         this.maxTasks = props.maxTasks;
 
         this.validate();
@@ -39,16 +46,23 @@ export class Project {
         });
     }
 
-    update(props: UpdateProjectProps) {
-        if (props.name !== undefined) {
-            this.name = props.name;
+    update(props: UpdateProjectProps): void {
+        const previous = { name: this._name, description: this._description };
+        this._name = props.name !== undefined ? props.name : this._name;
+        this._description = props.description !== undefined ? props.description : this._description;
+        try {
+            this.validate();
+        } catch (error) {
+            this._name = previous.name;
+            this._description = previous.description;
+            throw error;
         }
+    }
 
-        if (props.description !== undefined) {
-            this.description = props.description;
+    ensureCanAddTask(taskCount: number): void {
+        if (taskCount >= this.maxTasks) {
+            throw new InvalidException('Project task limit reached');
         }
-
-        this.validate();
     }
 
     private validate(): void {

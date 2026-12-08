@@ -1,15 +1,8 @@
 import 'dotenv/config';
-import { definePrismaConfig } from '@prisma/cli-engine';
-import { defineConfig as ormConfig } from '@prisma/orm-sqlite/config';
+import { defineConfig } from 'prisma/config';
 
-export default definePrismaConfig({
-    skills: {
-        agents: ['claude'],
-    },
-    orm: ormConfig({
-        contract: './src/prisma/contract.prisma',
-        db: {
-            connection: './app.db',
-        },
-    }),
+export default defineConfig({
+    schema: 'prisma/schema.prisma',
+    migrations: { path: 'prisma/migrations' },
+    datasource: { url: process.env.PRISMA_DATABASE_URL ?? 'file:./prisma7.db' },
 });

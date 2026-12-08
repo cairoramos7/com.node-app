@@ -1,55 +1,52 @@
 # AGENTS.md
 
-Project rules for any AI agent working in this repository.
+Regras para agentes e colaboradores deste repositório. Este arquivo define o padrão obrigatório; os guias em `docs/MODULE_*.md` registram decisões e pendências específicas. Quando um exemplo antigo divergir destas regras, siga este arquivo e atualize a documentação pertinente.
 
-## Architecture
+## Arquitetura
 
-NestJS + DDD, organized by module under `src/modules/<name>/`:
+Organize cada módulo NestJS em `src/modules/<name>/`:
 
-```
-domain/            # pure business logic
-├── entity/
-└── repository/     # abstract class, never an implementation
-application/        # orchestration (use cases), no business logic
-├── dto/
-└── use-case/
-infrastructure/      # Nest, HTTP, database, any framework
-├── controller/
-└── repository/      # concrete implementation of the domain's port
+```text
+domain/            # entidades, value objects, exceções e portas de repositório
+application/       # DTOs e casos de uso
+infrastructure/    # controllers, mappers e implementações de repositório
+<name>.module.ts   # composição e injeção de dependências do Nest
 ```
 
-`src/shared/` follows the same split (`domain/` and `infrastructure/`) for code shared across all modules.
+`src/shared/domain` contém conceitos de domínio compartilhados; `src/shared/infrastructure`, integrações e infraestrutura comuns.
 
-**Dependency rule (never violate):**
+- `domain` pode depender do próprio domínio e de `shared/domain`; não importa Nest, HTTP, banco, application, infrastructure ou outro módulo.
+- `application` orquestra o próprio domínio e, quando necessário, portas do domínio de outros módulos; não importa infrastructure. O padrão atual usa `@Injectable()` e `NotFoundException` do Nest nos casos de uso, e `class-validator` nos DTOs.
+- `infrastructure` implementa as portas e conecta domínio e aplicação ao Nest, HTTP e banco. Um módulo nunca acessa diretamente a infrastructure de outro; compartilhe portas de domínio exportadas pelo módulo provedor.
+- A composição Nest registra cada controller, caso de uso e implementação concreta; exporta apenas o necessário para outros módulos.
 
-```
-domain        → only shared/domain
-application   → domain
-infrastructure → domain + application + framework libs
-```
+## Contrato de módulos e API
 
-Never the other way around. `domain` never imports `@nestjs/*`, Express, a database driver, or anything from another module.
+- Ao implementar um módulo que gerencia um recurso, use os módulos Task e Project como referência e cubra por padrão o CRUD completo: criar, listar, buscar por ID, atualizar e excluir, com DTOs, casos de uso, portas, implementação, controller e registro no módulo. Se a solicitação ou as regras de negócio limitarem o escopo, documente a exceção e não apresente uma implementação parcial como completa.
+- Siga as rotas existentes: `POST /<recurso>`, `GET /<recurso>`, `GET /<recurso>/:id`, `PATCH /<recurso>/:id` e `DELETE /<recurso>/:id`; exclusão bem-sucedida retorna `204`. Adicione operações de associação quando necessárias, com regras e comportamento documentados.
+- Ao buscar, atualizar ou excluir um ID inexistente, retorne `404` pelo caso de uso; IDs inválidos seguem a validação de `Id`. Listagem vazia retorna `[]`.
+- DTOs de criação e atualização devem refletir os campos realmente aceitos. Não aceite campos que a entidade ignora. Defina explicitamente o significado de campos omitidos e de `null` em atualizações e relações.
+- Verifique o ciclo de vida das associações: existência dos recursos, duplicatas, remoção, referências após exclusão e respostas. Não presuma cascata sem uma decisão documentada.
 
-Detailed documentation for the Task module (a reference for how all of this applies in practice) lives in `docs/TASK_MODULE_STRUCTURE.md`. Guides for other modules live in `docs/MODULE_*.md` (some, like `MODULE_PROJECT.md`, have already been implemented — the doc stands as a record of the design decision, not as "not built yet").
+## Convenções
 
-## Conventions
+- **Arquivos e imports:** use kebab-case e o alias `@/...`, sem extensão. Import no mesmo diretório pode ser relativo, sem extensão; imports com `../` usam alias. O build usa Nest CLI com rspack e `moduleResolution: "bundler"`.
+- **Entidade:** construtor privado, criação por `Entity.create(id, props)` e validação no construtor. Use `restore` para reconstruir estado persistido quando criação tiver valores padrão. Métodos que alteram estado aplicam as mudanças e chamam `validate()` ao final; uma falha deve preservar o estado válido anterior, inclusive em repositórios em memória que armazenam referências.
+- **Repositório:** porta em `domain/repository` como `abstract class`, usada como token Nest, sem `Symbol` nem `@Inject`. Escritas `create` e `update` recebem e devolvem entidades, nunca DTOs nem `id` separado de dados. Consultas por ID e exclusão podem receber `Id`, como em Task e Project. Os contratos dos repositórios em memória e persistentes devem ser equivalentes.
+- **DTO:** fica em `application/dto` e usa `class-validator`; não entra no domínio nem no repositório. A validação de entrada não substitui os invariantes da entidade.
+- **Exceções de domínio:** estendem `DomainException` de `shared/domain/exception`; nunca use `Error` puro nem exceções HTTP no domínio. `AllExceptionsFilter` traduz as exceções para HTTP.
+- **Controller:** recebe e valida entrada, chama casos de uso e serializa entidades com `toJson()`. Não devolva entidades ou value objects diretamente nem coloque regras de negócio no controller ou no caso de uso.
+- **Arrow functions:** sempre use corpo em bloco com `return`, sem retorno implícito.
 
-- **Files**: kebab-case (`create-task.use-case.ts`).
-- **Imports**: always via the `@/...` alias (never `../../../../`), no extension (`@/shared/domain/value-object/id.vo`, not `.js`). Build runs through the Nest CLI with the `rspack` builder (`nest-cli.json`), `moduleResolution: "bundler"` in `tsconfig.json` — no longer `nodenext`. An import within the same directory (`./create-task.dto`) can stay relative, without an extension; any `../` must become an alias.
-- **Entity**: private constructor, calls `validate()` in the constructor and again at the end of any state-mutating method (after applying the change, never before). Created via a static factory (`Entity.create(id, props)`).
-- **Repository**: an `abstract class` in `domain/repository` — it is itself the Nest injection token, no `Symbol`/`@Inject`. Methods take and return the whole entity, never a DTO, never loose `id` + data.
-- **DTO**: lives in `application/dto`, using `class-validator`. Never reaches the domain or the repository.
-- **Domain exception**: extends `DomainException` (`shared/domain/exception/domain.exception.ts`), never a plain `Error` nor an `HttpException` — the domain doesn't know about HTTP. Translation to an HTTP status happens in the global `AllExceptionsFilter` (`shared/infrastructure/filter`).
-- **Controller**: returns `entity.toJson()`, never the raw entity (it would leak value objects such as `Id`).
-- **Arrow functions**: always a block body with `return`, never an implicit return.
+## Persistência e integração
 
-## What to avoid
+- Confirme qual implementação está registrada no módulo. Atualmente Project, Task e Tag usam Prisma ORM 7 com SQLite. Repositórios em memória perdem dados ao reiniciar.
+- Não considere um recurso persistido apenas porque existe em uma entidade: confira `prisma/schema.prisma`, migrações, mappers e operações de leitura/escrita, incluindo associações e reconstrução completa do estado. Registre alterações de schema em migrações Prisma, gere novamente o client e teste-as. Nunca edite o client gerado manualmente.
+- Ao alterar uma entidade ou associação, mantenha coerentes DTOs, casos de uso, serialização, todas as implementações de repositório relevantes e consumidores. Documente limitações reais e não oculte perda de dados em adaptadores alternativos.
 
-- Business logic in the controller or the use case — it belongs in the entity.
-- A controller or use case calling another module's `infrastructure` directly.
-- `domain` importing from `infrastructure`, from `application`, or from another module.
-- Asking "how does product X do it" as a reference — use concrete, named options instead.
+## Documentação e verificação
 
-## Testing and verification
-
-After any change: `npx tsc --noEmit -p .` must pass clean. Format with `npx prettier --write <touched files>` before considering it done.
+- Atualize `README.md` quando endpoints, execução ou persistência mudarem; mantenha `docs/TASK_MODULE_STRUCTURE.md` e o guia do módulo pertinente alinhados ao código. Diferencie decisões, estado implementado e trabalho futuro.
+- Coloque testes unitários junto aos arquivos correspondentes em `src/`, testes de integração em `test/integration/` e testes HTTP de ponta a ponta em `test/e2e/` com sufixo `.e2e-spec.ts`.
+- Teste comportamentos relevantes: operações CRUD, validação e erros, serialização e associações, incluindo persistência/restore quando aplicável. Prefira testes que verifiquem comportamento observável e falhas a testes que só reproduzem a implementação.
+- Após qualquer mudança, execute `npx prettier --write <arquivos alterados>` e `npx tsc --noEmit -p .`; rode os testes pertinentes e o build quando a mudança os afetar. Informe verificações que não puder executar.

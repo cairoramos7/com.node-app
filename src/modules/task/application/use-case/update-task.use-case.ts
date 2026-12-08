@@ -17,7 +17,12 @@ export class UpdateTaskUseCase {
         task.update({
             title: props.title,
             done: props.done,
-            projectId: props.projectId !== undefined ? Id.from(props.projectId) : undefined,
+            projectId:
+                props.projectId === null
+                    ? null
+                    : props.projectId !== undefined
+                      ? Id.from(props.projectId)
+                      : undefined,
         });
 
         return this.taskRepository.update(task);
