@@ -1,239 +1,82 @@
-# com-node-app
+# Task App
 
-[![CI](https://github.com/cairoramos7/com.node-app/actions/workflows/ci.yml/badge.svg)](https://github.com/cairoramos7/com.node-app/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Node.js Version](https://img.shields.io/badge/node-%3E%3D18.0.0-brightgreen)](https://nodejs.org/)
-
-A Node.js boilerplate built following **Domain-Driven Design (DDD)** principles. This project demonstrates clean architecture with a clear separation of concerns between domain, application, infrastructure, and presentation layers.
-
-## Features
-
-- **User Authentication**: Register, login, logout, and session management with JWT
-- **User Management**: Create, read, update, and delete user profiles
-- **Task Management**: Full CRUD operations for tasks with tagging and completion status
-- **API Documentation**: Interactive Swagger UI at `/api-docs`
-- **Data Validation**: Robust input validation using Joi
-- **Data Persistence**: MongoDB integration using Mongoose
-- **Comprehensive Testing**: Unit and integration tests with Jest
-- **CI/CD**: Automated testing and linting with GitHub Actions
-- **Docker Support**: Multi-stage Docker builds for production deployment
-
-## Technologies Used
-
-| Category             | Technologies                  |
-| -------------------- | ----------------------------- |
-| **Runtime**          | Node.js 18+                   |
-| **Framework**        | Express.js 5                  |
-| **Database**         | MongoDB with Mongoose         |
-| **Authentication**   | JWT (JSON Web Tokens), Bcrypt |
-| **Validation**       | Joi                           |
-| **Documentation**    | Swagger/OpenAPI               |
-| **Testing**          | Jest, Supertest               |
-| **Code Quality**     | ESLint, Prettier              |
-| **Package Manager**  | pnpm                          |
-| **Containerization** | Docker, Docker Compose        |
+A small task management API built as a hands-on exercise in Domain-Driven Design and Clean Architecture with NestJS. It's a learning project: the `Task` domain is intentionally simple (title + done), so the real content is the architecture itself — aggregate roots, value objects, repository ports, and the dependency rules that keep them decoupled from the framework.
 
 ## Architecture
 
-The application follows Domain-Driven Design (DDD) principles. See [Architecture Documentation](docs/ARCHITECTURE.md) for details.
+Each feature lives in `src/modules/<name>/`, split into three layers:
 
 ```
-src/
-├── domain/           # Core business logic (entities, repositories interfaces)
-│   ├── task/         # Task entity and repository interface
-│   ├── user/         # User entity and repository interface
-│   └── services/     # Domain service interfaces
-├── application/      # Use cases (orchestrates domain operations)
-│   └── usecases/     # create-task-use-case, update-user-name-use-case, etc.
-├── infrastructure/   # Technical implementations
-│   ├── database/     # MongoDB connection
-│   ├── task/         # Task repository implementation
-│   ├── user/         # User repository implementation
-│   ├── logger/       # Winston logger
-│   └── services/     # Email service implementation
-├── presentation/     # HTTP layer (routes, controllers)
-│   ├── auth/         # Authentication endpoints
-│   ├── task/         # Task endpoints
-│   ├── user/         # User endpoints
-│   └── middlewares/  # Error handling, validation, rate limiting
-└── shared/           # Shared utilities
-    └── errors/       # Custom error classes
+domain/            # pure business logic — entities, value objects, repository ports
+application/        # use cases — orchestration only, no business logic
+infrastructure/      # Nest controllers, Prisma repositories, anything framework-specific
 ```
 
-## Getting Started
+`src/shared/` holds the same split for code common to every module (the `Id` value object, domain exceptions, the global exception filter, the Prisma database wiring).
 
-### Prerequisites
+The domain depends only on its own domain and `shared/domain`. Application orchestrates domain ports (including ports from other modules when needed); infrastructure provides framework and persistence adapters. The current application layer uses Nest injection and exceptions. See `AGENTS.md` for the complete rules.
 
-- **Node.js** 18.0.0 or higher
-- **pnpm** (recommended) or npm
-- **Docker** and Docker Compose (for MongoDB)
+Full conventions for any agent or contributor working in this repo are in [`AGENTS.md`](./AGENTS.md). A detailed walkthrough of how the rules apply in practice, using the `Task` module as the reference, is in [`docs/TASK_MODULE_STRUCTURE.md`](./docs/TASK_MODULE_STRUCTURE.md). The [documentation index](./docs/README.md) distinguishes implemented modules from proposed exercises, and [`docs/PRISMA_INTEGRATION.md`](./docs/PRISMA_INTEGRATION.md) covers the database wiring in detail.
 
-### Installation
+## Stack
 
-1. Clone the repository:
+- **NestJS** on **ESM**, built with the **rspack** builder (`nest-cli.json`) — plain webpack doesn't support ESM projects.
+- **TypeScript** with `moduleResolution: "bundler"` and a single `@/*` → `src/*` path alias; no relative `../../../../` imports anywhere.
+- **Prisma ORM 7** with **SQLite** (`@prisma/adapter-better-sqlite3`); domain entities remain independent of Prisma.
+- **class-validator** for request DTOs, **temporal-polyfill** for the `DateVO` value object (Node doesn't ship `Temporal` natively yet).
 
-    ```bash
-    git clone git@github.com:cairoramos7/com.node-app.git
-    cd com.node-app
-    ```
-
-2. Install dependencies:
-
-    ```bash
-    pnpm install
-    ```
-
-### Environment Variables
-
-Create a `.env.local` file based on `.env.example`:
-
-```env
-NODE_ENV=development
-PORT=3000
-MONGO_URI=mongodb://localhost:27017/com-node-app
-JWT_SECRET=your_jwt_secret_here
-JWT_EXPIRES_IN=1d
-REFRESH_TOKEN_SECRET=your_refresh_token_secret
-REFRESH_TOKEN_EXPIRES_IN=7d
-EMAIL_HOST=smtp.mailtrap.io
-EMAIL_PORT=2525
-EMAIL_USER=your_mailtrap_user
-EMAIL_PASS=your_mailtrap_password
-EMAIL_FROM=noreply@com-node-app.com
-LOG_LEVEL=debug
-```
-
-## Running the Application
-
-### Development Mode
-
-Start MongoDB and run the application with hot-reload:
+## Project setup
 
 ```bash
-# Start MongoDB
-docker-compose up mongodb -d
-
-# Start the application in development mode
-pnpm dev
+pnpm install
 ```
 
-### Production Mode
+## Database
 
-Build and run with Docker Compose:
+The default SQLite file is `prisma7.db`. To initialize a new database and generate Prisma Client:
 
 ```bash
-docker-compose up --build
+# Create the empty SQLite file if it does not exist
+node -e "require('node:fs').closeSync(require('node:fs').openSync('prisma7.db', 'a'))"
+pnpm db:migrate
+pnpm db:generate
 ```
 
-The application will be available at:
+Set `PRISMA_DATABASE_URL` to a `file:` URL to select another database. The initial migration is in `prisma/migrations`; the old Prisma 8 database `app.db` is not imported. Prisma Client is generated into the ignored `src/generated/prisma` directory; do not edit it manually. Builds and tests regenerate it automatically.
 
-- **API**: `http://localhost:3000`
-- **Swagger UI**: `http://localhost:3000/api-docs`
-- **Health Check**: `http://localhost:3000/api/health`
-
-## API Documentation
-
-Interactive API documentation is available at `/api-docs` when the server is running.
-
-### Main Endpoints
-
-| Method | Endpoint              | Description             |
-| ------ | --------------------- | ----------------------- |
-| POST   | `/api/auth/register`  | Register a new user     |
-| POST   | `/api/auth/login`     | Login and get JWT token |
-| GET    | `/api/auth/whoami`    | Get current user info   |
-| GET    | `/api/tasks`          | List all tasks          |
-| POST   | `/api/tasks`          | Create a new task       |
-| GET    | `/api/tasks/:id`      | Get task by ID          |
-| PUT    | `/api/tasks/:id`      | Update a task           |
-| DELETE | `/api/tasks/:id`      | Delete a task           |
-| PUT    | `/api/users/name`     | Update user name        |
-| PUT    | `/api/users/password` | Update password         |
-
-## Running Tests
+## Run
 
 ```bash
-# Run all tests
-pnpm test
+# development (watch mode)
+pnpm start:dev
 
-# Run tests with coverage
-pnpm test:cov
-
-# Run tests in watch mode (development)
-pnpm test -- --watch
+# production build + run
+pnpm build
+pnpm start:prod
 ```
 
-## Code Quality
+## API
+
+- `POST /task`, `GET /task`, `GET /task/:id`, `PATCH /task/:id`, `DELETE /task/:id`
+- `POST /project`, `GET /project`, `GET /project/:id`, `PATCH /project/:id`, `DELETE /project/:id`
+- `POST /tag`, `GET /tag`, `GET /tag/:id`, `PATCH /tag/:id`, `DELETE /tag/:id`
+- `POST /task/:id/tags/:tagId`, `DELETE /task/:id/tags/:tagId`, `GET /task/:id/tags`
+
+A tag in use by a task cannot be deleted (`400`); a missing tag returns `404`. See [`docs/MODULE_TAG.md`](./docs/MODULE_TAG.md) for association and deletion rules.
+
+Project, Task and Tag use Prisma 7 with SQLite. A project’s task limit is fixed at creation and enforced when tasks are created or moved.
+
+## Tests and verification
+
+Unit tests live next to their modules in `src/`. Integration tests are in `test/integration/`, and HTTP end-to-end tests are in `test/e2e/`; integration and end-to-end tests use isolated SQLite databases.
 
 ```bash
-# Run ESLint
-pnpm lint
-
-# Fix ESLint issues automatically
-pnpm lint:fix
-
-# Check Prettier formatting
-pnpm format:check
-
-# Format code with Prettier
-pnpm format
-```
-
-## Commit Message Guidelines
-
-This project follows [Conventional Commits](https://www.conventionalcommits.org/):
-
-```
-<type>: <description>
-
-[optional body]
-
-[optional footer]
-```
-
-### Types
-
-| Type       | Description                     |
-| ---------- | ------------------------------- |
-| `feat`     | New feature                     |
-| `fix`      | Bug fix                         |
-| `docs`     | Documentation changes           |
-| `style`    | Code style changes (formatting) |
-| `refactor` | Code refactoring                |
-| `test`     | Adding or modifying tests       |
-| `chore`    | Maintenance tasks               |
-
-### Examples
-
-```bash
-feat: add user authentication middleware
-fix: correct password validation in login
-docs: update API documentation
-chore: upgrade dependencies
-```
-
-## Contributing
-
-1. **Language**: All code, comments, commit messages, and issues must be in **English**.
-2. **Architecture**: Strictly follow the Domain-Driven Design (DDD) layers.
-3. **Testing**: Ensure new features are covered by tests.
-
-## Project Structure
-
-```
-.
-├── .github/workflows/   # CI/CD configuration
-├── src/                 # Source code (DDD layers, TypeScript)
-│   ├── app.ts           # Express app configuration
-│   └── server.ts        # Server entry point
-├── tests/               # Test files
-│   ├── integration/     # Integration tests
-│   └── unit/            # Unit tests
-├── docker-compose.yml   # Docker services configuration
-├── Dockerfile           # Production Docker image
-└── package.json         # Project dependencies
+pnpm test           # unit and integration tests
+pnpm test:e2e        # HTTP end-to-end tests
+pnpm lint            # oxlint
+npx tsc --noEmit -p . # typecheck — must pass clean after any change
 ```
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+[MIT](./LICENSE)
