@@ -1,23 +1,29 @@
 # Módulo Tag
 
-## Decisão de domínio
+> **Estado: implementado.** Tag possui identidade, ciclo de vida e repositório próprios. Task armazena referências por ID, sem importar a entidade Tag em seu domínio e sem guardar um snapshot de nome ou cor.
 
-Tag tem identidade e ciclo de vida próprios: possui ID, nome, cor, repositório e rotas próprias. Task referencia tags por IDs, sem importar a entidade Tag em seu domínio. Isso permite renomear uma tag e refletir o nome atualizado nas consultas que resolvem suas referências.
+## API
 
-## Escopo esperado
+| Operação          | Comportamento                                                         |
+| ----------------- | --------------------------------------------------------------------- |
+| `POST /tag`       | Cria uma tag com `name` e `color`; retorna `201` e a tag.             |
+| `GET /tag`        | Lista tags; retorna uma lista vazia quando não houver registros.      |
+| `GET /tag/:id`    | Retorna uma tag ou `404` se o ID válido não existir.                  |
+| `PATCH /tag/:id`  | Atualiza `name` e/ou `color`; campos omitidos permanecem inalterados. |
+| `DELETE /tag/:id` | Exclui uma tag sem tarefas associadas e retorna `204`.                |
 
-Seguir o CRUD descrito em [AGENTS.md](../AGENTS.md): criar, listar, buscar por ID, atualizar e excluir tags, com validação, casos de uso, repositório e serialização coerentes. Definir explicitamente quais campos podem ser atualizados.
+A entidade exige `name` e `color` com conteúdo não vazio após remover espaços para validação. O DTO de atualização rejeita `null` nesses campos. O código atual não exige formato específico para a cor nem unicidade de nome.
 
-A associação verifica se tarefa e tag existem, evita duplicatas e permite desassociação por `DELETE /task/:id/tags/:tagId` (204, inclusive quando o vínculo já não existe; 404 se a tarefa ou a tag não existir). `GET /task/:id/tags` resolve as referências fora da entidade Task. Documentar as rotas e os resultados, inclusive referências inexistentes e exclusão de entidades associadas.
+## Associação com Task
 
-## Exclusão
+- `POST /task/:id/tags/:tagId` verifica a existência das duas entidades, associa a tag e retorna a tarefa. Uma associação repetida não cria duplicata.
+- `DELETE /task/:id/tags/:tagId` verifica a existência das duas entidades e retorna `204`, inclusive se não houver associação.
+- `GET /task/:id/tags` retorna os dados da tarefa e a lista de tags resolvidas. Uma renomeação aparece na consulta seguinte porque nome e cor não são copiados para Task.
 
-`DELETE /tag/:id` deve retornar `204` para uma tag sem tarefas associadas. Uma tag em uso não pode ser excluída: o caso de uso consulta o uso pela porta `ITagRepository` e a entidade Tag aplica a regra, lançando uma exceção de domínio (traduzida para `400`). Um ID válido sem tag retorna `404`; IDs inválidos seguem a validação de `Id`.
+IDs inválidos são tratados pela validação do value object `Id`; IDs válidos não encontrados são tratados como `404`. Nas consultas de tags de uma tarefa, o caso de uso ignora referências que não possam ser resolvidas; o banco ativo protege as referências com chaves estrangeiras.
 
-Prisma 7 e SQLite armazenam as associações na tabela `TaskTag`, cuja chave estrangeira restringe a exclusão de tags em uso, inclusive em operações concorrentes. O repositório Prisma de Task preserva os IDs associados em transação.
+## Exclusão e persistência
 
-## Estado atual e pendências
+Uma tag em uso não pode ser excluída. O caso de uso consulta `ITagRepository.isInUse`, e `Tag.ensureCanBeDeleted` aplica a regra. A exceção de domínio resulta em `400` pelo filtro global. A chave estrangeira de `TaskTag` também restringe a exclusão, inclusive em caso de concorrência.
 
-A implementação oferece criação, listagem, busca por ID, atualização de nome e cor e exclusão de tags, além de associação, desassociação e consulta de tags por tarefa. No PATCH, campos omitidos permanecem inalterados; `null` e strings vazias são inválidos.
-
-Tag e Task usam repositórios Prisma. O schema está em `prisma/schema.prisma`; a migração inicial cria as tabelas no banco SQLite.
+`TagModule` registra `PrismaTagRepository` e exporta a porta para Task; não importa `TaskModule`. Prisma e SQLite persistem as associações na tabela `TaskTag`. Veja [TASK_MODULE_STRUCTURE.md](./TASK_MODULE_STRUCTURE.md) para o fluxo da tarefa e [PRISMA_INTEGRATION.md](./PRISMA_INTEGRATION.md) para o banco.

@@ -1,35 +1,12 @@
 # Módulo Mail
 
-> **Pré-requisito:** este guia assume que existe um mecanismo de domain events (uma interface `DomainEvent`, uma porta `IEventPublisher` com um adapter via `EventEmitter2`, e `Task` publicando `task.created`/`task.updated`/`task.deleted`). Esse mecanismo foi removido do projeto por decisão de simplificação (ver `docs/TASK_MODULE_STRUCTURE.md`) — hoje `Task` não dispara evento nenhum. Pra seguir este guia, ele precisa ser reconstruído antes: a versão anterior tinha `DomainEvent`/`IEventPublisher` em `shared/domain/event`, `NestEventPublisher` em `shared/infrastructure/event`, e os contratos (`TaskCreatedContract`, etc.) em `shared/contracts/task`.
+> **Proposta de exercício — não implementado.** Não existem `MailModule`, `IMailSender`, listeners de e-mail ou mecanismo de eventos de domínio no projeto atual. Task não publica eventos.
 
-O que pratica: mesma ideia do `Notification` (reagir a evento sem acoplamento direto), mas a reação aqui é um **efeito colateral externo** (enviar e-mail), não persistência. Por isso o formato é diferente: não é um aggregate root, é uma **porta + adapter**, igual o `IEventPublisher` seria.
+## Objetivo
 
-Dispara em `task.created` e `task.deleted` — os dois eventos que a `Task` emitiria (ver pré-requisito acima), sem precisar mudar nada no módulo Task.
+Praticar uma porta de envio de e-mail e suas implementações. Enviar uma mensagem é uma capacidade de infraestrutura: o domínio ou a aplicação podem depender de uma abstração, enquanto o adapter conhece o provedor escolhido.
 
-## Decisão de design
-
-- A capacidade "enviar e-mail" não tem identidade nem estado — é um serviço, não uma entidade. Por isso vira uma porta (`IMailSender`) em `shared/domain`, do mesmo jeito que `IEventPublisher`. Não faz sentido um `IMailRepository`, porque não existe "o email X" para buscar depois.
-- A porta fica em `shared/domain/mail`, não dentro de `modules/mail/domain`, porque qualquer módulo futuro pode querer mandar email (não é exclusivo de reagir a `Task`). Quem é exclusivo de `Task` é o **listener**, que mora no módulo `mail`.
-- O adapter de dev é um `ConsoleMailSender` — só loga o que mandaria, sem precisar de SMTP de verdade pra estudar o padrão. Trocar por um `NodemailerMailSender` depois é só mudar o binding, igual fizemos com `NestEventPublisher`/`IEventPublisher`.
-
-## Estrutura de arquivos
-
-```
-src/shared/
-├── domain/mail/
-│   └── mail-sender.interface.ts
-└── infrastructure/mail/
-    └── console-mail-sender.ts
-
-src/modules/mail/
-├── mail.module.ts
-└── infrastructure/
-    └── listener/task-mail.listener.ts
-```
-
-## Passo a passo
-
-### 1. `shared/domain/mail/mail-sender.interface.ts`
+Uma possível porta, caso a capacidade seja compartilhada entre módulos, é:
 
 ```ts
 export abstract class IMailSender {
@@ -37,99 +14,14 @@ export abstract class IMailSender {
 }
 ```
 
-### 2. `shared/infrastructure/mail/console-mail-sender.ts`
+A posição da porta deve acompanhar seu uso: em `shared/domain` se for realmente compartilhada, ou no domínio do módulo responsável se for específica dele. O adapter fica em `infrastructure` e implementa a porta; a composição Nest registra a classe concreta usando a própria classe abstrata como token.
 
-```ts
-import { Injectable, Logger } from '@nestjs/common';
-import { IMailSender } from '../../domain/mail/mail-sender.interface.js';
+## Exercício proposto
 
-@Injectable()
-export class ConsoleMailSender implements IMailSender {
-    private readonly logger = new Logger(ConsoleMailSender.name);
+1. Definir o caso de uso para envio e o destinatário; não presumir que os dados atuais de Task incluam e-mail.
+2. Criar a porta e um adapter didático que registre a intenção de envio no logger, sem enviar mensagens externas.
+3. Registrar o provider no módulo apropriado e testar o caso de uso por meio da porta. Imports entre diretórios usam `@/...`, sem extensão.
+4. Se a intenção for reagir à criação ou exclusão de tarefas, primeiro definir e implementar o mecanismo de eventos, seus contratos e a forma de publicação. `Task` não emite `task.created` ou `task.deleted` hoje.
+5. Para integrar um provedor real, tratar falhas, repetição e idempotência de acordo com a necessidade. Se a entrega precisar sobreviver a falhas entre a persistência e a publicação, avaliar uma estratégia transacional apropriada.
 
-    async send(to: string, subject: string, body: string): Promise<void> {
-        this.logger.log(`E-mail para ${to} — ${subject}\n${body}`);
-    }
-}
-```
-
-### 3. Registrar num módulo global (`shared.module.ts`)
-
-Mesmo lugar onde `IEventPublisher` seria registrado, reconstruindo o pré-requisito (`src/shared/shared.module.ts`, com `@Global()`):
-
-```ts
-@Global()
-@Module({
-    providers: [
-        { provide: IEventPublisher, useClass: NestEventPublisher },
-        { provide: IMailSender, useClass: ConsoleMailSender },
-    ],
-    exports: [IEventPublisher, IMailSender],
-})
-export class SharedModule {}
-```
-
-Como é `@Global()`, qualquer módulo injeta `IMailSender` sem precisar importar nada — nem o `SharedModule` de novo.
-
-### 4. `modules/mail/infrastructure/listener/task-mail.listener.ts`
-
-O listener não importa nada de `modules/task`. Importa só os contratos neutros em `shared/contracts/task` — a mesma coisa que o módulo Task importa pra definir seus próprios eventos (ver `docs/TASK_MODULE_STRUCTURE.md`, seção "Domain Event"). Nenhum módulo importa de dentro do outro.
-
-```ts
-import { Injectable } from '@nestjs/common';
-import { OnEvent } from '@nestjs/event-emitter';
-import { IMailSender } from '../../../../shared/domain/mail/mail-sender.interface.js';
-import {
-    TASK_CREATED_EVENT,
-    TaskCreatedContract,
-} from '../../../../shared/contracts/task/task-created.contract.js';
-import {
-    TASK_DELETED_EVENT,
-    TaskDeletedContract,
-} from '../../../../shared/contracts/task/task-deleted.contract.js';
-
-@Injectable()
-export class TaskMailListener {
-    constructor(private readonly mailSender: IMailSender) {}
-
-    @OnEvent(TASK_CREATED_EVENT)
-    async onTaskCreated(event: TaskCreatedContract): Promise<void> {
-        await this.mailSender.send(
-            'team@example.com',
-            'Nova task criada',
-            `A task "${event.task.title}" foi criada.`
-        );
-    }
-
-    @OnEvent(TASK_DELETED_EVENT)
-    async onTaskDeleted(event: TaskDeletedContract): Promise<void> {
-        await this.mailSender.send(
-            'team@example.com',
-            'Task removida',
-            `A task ${event.taskId} foi removida.`
-        );
-    }
-}
-```
-
-### 5. `mail.module.ts`
-
-```ts
-import { Module } from '@nestjs/common';
-import { TaskMailListener } from './infrastructure/listener/task-mail.listener.js';
-
-@Module({
-    providers: [TaskMailListener],
-})
-export class MailModule {}
-```
-
-Não precisa `controllers`, não precisa `repository` — esse módulo não tem estado, só reage. Registra em `app.module.ts`, junto com `TaskModule` e `NotificationModule`.
-
-## Por que não é um use case do módulo Task
-
-Dá pra imaginar um atalho: `CreateTaskUseCase` chamando `this.mailSender.send(...)` direto, depois de salvar a task. Funciona, mas o módulo Task passaria a saber que "ao criar uma task, alguém manda email" — uma regra que não é dele, é de quem decidiu notificar por email. Com o listener, `CreateTaskUseCase` continua sem saber que `MailModule` existe; se você desativar o `MailModule` inteiro, o módulo Task nem percebe.
-
-## Se quiser ir além (opcional)
-
-Trocar `ConsoleMailSender` por um envio de verdade com `nodemailer` ou um serviço como Resend/SendGrid — implemente `IMailSender` para o serviço escolhido e registre a implementação no `SharedModule`.
+Esse exercício não exige criar uma entidade ou um repositório para e-mail. Uma integração futura com Notification pode compartilhar contratos de eventos, mas não deve importar diretamente a infraestrutura de outro módulo.

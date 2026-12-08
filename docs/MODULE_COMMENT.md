@@ -1,121 +1,23 @@
-# Comment (dentro de Task)
+# Comment dentro de Task
 
-O que pratica: **Entity vs Aggregate Root** — `Comment` tem identidade própria (`id`), mas não é um aggregate root. Não tem repository próprio, não tem rota própria, não dispara evento próprio. Só existe dentro de `Task`, e só é alterado através dela.
+> **Proposta de exercício — não implementado.** Atualmente Task não possui comentários nem endpoints para eles.
 
-Esse não é um módulo novo — não cria `src/modules/comment`. Vive dentro do módulo Task.
+## Objetivo e fronteira proposta
 
-## Decisão de design
+Praticar uma entidade com identidade própria dentro de um agregado. Neste exercício, `Comment` pertenceria a `Task`: não teria repositório independente e seria criado ou removido por métodos de Task. Seu ciclo de vida terminaria com o da tarefa.
 
-A regra de aggregate root: **tudo que precisa ficar consistente junto, numa única operação, mora dentro do mesmo aggregate root.** Um comentário não existe sem a task — não faz sentido ter `GET /comment/:id` avulso, nem apagar uma task e deixar os comentários soltos no banco. Por isso `Comment` fica dentro de `Task`, nunca como agregado separado (diferente de `Tag`, que decidiu o contrário — compare os dois guias).
+Essa é uma escolha de modelagem para o exercício. Ela torna Task responsável pelas regras que precisam permanecer consistentes junto com seus comentários. Se futuramente os comentários tiverem ciclo de vida ou escala independentes, essa fronteira deve ser reavaliada.
 
-Consequência prática: `ITaskRepository.update(task)` precisa persistir a task **e** os comentários dela juntos, numa única chamada — é o que "consistência dentro do aggregate" quer dizer.
+## Implementação sugerida
 
-## O que muda em `Task`
+1. Criar `Comment` em `src/modules/task/domain/entity/` com ID, texto e, se necessário, ID de autor. Definir validações no domínio, construtor privado, factory e `toJson()`. Uma referência de autor não deve importar a entidade User no domínio de Task.
+2. Adicionar a coleção à entidade Task, incluindo sua reconstrução em `restore`. Métodos como `addComment` e `removeComment` devem validar o estado após a alteração e preservá-lo se a validação falhar. Definir o comportamento para ID inexistente e duplicado.
+3. Criar DTOs e casos de uso em `application/`, além das rotas de inclusão e remoção no controller de Task. O caso de uso busca a tarefa, invoca seu método e persiste a entidade; não precisa existir um `CommentModule` separado.
+4. Atualizar o schema Prisma e criar uma migração para a tabela `Comment`, com referência à tarefa. Atualizar o mapper e o repositório para reconstruir e gravar os comentários junto com Task em uma transação. Definir a exclusão das linhas ao excluir a tarefa.
+5. Atualizar `TaskJson` e as respostas apenas conforme o contrato de API escolhido; documentar quais rotas retornam comentários.
 
-### 1. `domain/entity/comment.entity.ts`
+Não existe classe-base `AggregateRoot` nem publicação de eventos no código atual. O exercício não precisa adicioná-las. Se eventos forem introduzidos depois, a decisão e a infraestrutura devem ser tratadas separadamente.
 
-Fica dentro de `domain/entity`, junto com `task.entity.ts` — não tem pasta própria de módulo.
+## Verificação do exercício
 
-```ts
-export interface CommentProps {
-    text: string;
-    authorId: Id;
-}
-
-export class Comment {
-    public readonly id: Id;
-    public readonly text: string;
-    public readonly authorId: Id;
-
-    private constructor(id: Id, props: CommentProps) {
-        this.id = id;
-        this.text = props.text;
-        this.authorId = props.authorId;
-        this.validate();
-    }
-
-    static create(id: Id, props: CommentProps): Comment {
-        return new Comment(id, props);
-    }
-
-    toJson() {
-        return { id: this.id.toValue(), text: this.text, authorId: this.authorId.toValue() };
-    }
-
-    private validate(): void {
-        if (!this.text?.trim()) {
-            throw new MissingArgumentException('text');
-        }
-    }
-}
-```
-
-Note que `Comment` **não estende `AggregateRoot`** — ele não registra domain events próprios. Se um comentário novo precisar disparar um evento (`TaskCommentAddedEvent`, por exemplo), é a `Task` quem registra, porque é ela o aggregate root.
-
-### 2. `Task` passa a guardar os comentários
-
-```ts
-export class Task extends AggregateRoot {
-    // ...campos existentes
-    private readonly comments: Comment[] = [];
-
-    addComment(id: Id, props: CommentProps): void {
-        const comment = Comment.create(id, props);
-        this.comments.push(comment);
-
-        this.addDomainEvent(new TaskCommentAddedEvent(this.id.toValue(), comment.toJson()));
-    }
-
-    removeComment(commentId: Id): void {
-        const index = this.comments.findIndex((c) => c.id.equals(commentId));
-
-        if (index === -1) {
-            throw new InvalidException('Comment not found in this task');
-        }
-
-        this.comments.splice(index, 1);
-    }
-
-    toJson(): TaskJson {
-        return {
-            // ...campos existentes
-            comments: this.comments.map((c) => c.toJson()),
-        };
-    }
-}
-```
-
-### 3. Use case
-
-Não existe `CreateCommentUseCase` separado. É um método novo no fluxo de `Task`:
-
-```ts
-@Injectable()
-export class AddCommentToTaskUseCase {
-    constructor(private readonly taskRepository: ITaskRepository) {}
-
-    async execute(taskId: string, text: string, authorId: string) {
-        const task = await this.taskRepository.findById(Id.from(taskId));
-
-        if (!task) {
-            throw new NotFoundException('Task not found');
-        }
-
-        task.addComment(Id.generate(), { text, authorId: Id.from(authorId) });
-
-        return this.taskRepository.update(task);
-    }
-}
-```
-
-### 4. Rota
-
-`POST /task/:id/comment` no `TaskController` — não é um controller novo, é uma rota nova no controller que já existe.
-
-## Problema real que isso expõe
-
-Com um banco relacional (Prisma), os comentários podem ser armazenados em uma tabela `Comment` com `taskId` como FK para `Task`; `TaskMapper.toDomain`/`toPersistence` (ver `docs/PRISMA_INTEGRATION.md`) precisam montar/desmontar a lista de comentários junto com a task, numa única transação — exatamente a consequência de "consistência dentro do aggregate" citada acima.
-
-## Exercício depois de implementar
-
-Tente apagar um comentário que não existe (`removeComment` com um id errado) e confirme que o erro vem como `InvalidException` → `400` (via `AllExceptionsFilter`), não como `500`. Se vier 500, alguma camada está deixando o erro escapar sem passar pelo filtro.
+Testar texto inválido, inclusão e remoção, comentários inexistentes, preservação do estado em caso de falha, reconstrução após leitura do banco e exclusão de uma tarefa com comentários. Verificar também se uma falha na gravação desfaz a transação inteira.

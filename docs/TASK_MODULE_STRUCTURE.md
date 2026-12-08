@@ -1,28 +1,40 @@
 # Estrutura do módulo Task
 
-Este guia descreve o módulo como referência para novos recursos. As regras obrigatórias estão em [AGENTS.md](../AGENTS.md); o código é a fonte de verdade para o estado executável.
+> **Estado: implementado.** Este guia descreve o módulo atual. As regras para novos módulos estão em [AGENTS.md](../AGENTS.md).
 
 ## Organização e fluxo
 
-`src/modules/task` separa entidade e porta de repositório em `domain`, DTOs e casos de uso em `application`, controller, mapper e repositórios em `infrastructure`. `task.module.ts` conecta as dependências do Nest.
+`src/modules/task` separa entidade e porta de repositório em `domain`, DTOs e casos de uso em `application`, controller, mapper e repositório Prisma em `infrastructure`. `TaskModule` registra `ITaskRepository` com `PrismaTaskRepository` e importa `TagModule` para consultar tags.
 
-Para criar uma tarefa, o controller recebe `CreateTaskDto`, o caso de uso transforma IDs e cria a entidade, o repositório salva a entidade e o controller devolve `toJson()`. Para busca, alteração e exclusão, o caso de uso procura o ID e lança `NotFoundException` se não existir. A entidade aplica e valida suas próprias alterações.
+Na criação, o controller recebe o DTO, o caso de uso transforma o ID do projeto e cria a entidade, o repositório persiste a tarefa e o controller devolve `toJson()`. Busca, alteração e exclusão verificam a existência da tarefa no caso de uso; a entidade aplica e valida suas próprias alterações.
 
-Task e Project são agregados separados: `Task.projectId` guarda um `Id` ou `null`; o domínio de Task não importa Project. Na criação e na transferência de tarefas, o repositório verifica a existência do projeto e aplica a regra de capacidade da entidade Project dentro da transação.
+## API
 
-## Operações e persistência
+| Operação                       | Comportamento                                                                      |
+| ------------------------------ | ---------------------------------------------------------------------------------- |
+| `POST /task`                   | Cria uma tarefa com `title` e `projectId` opcional; `done` começa como `false`.    |
+| `GET /task`                    | Lista tarefas.                                                                     |
+| `GET /task/:id`                | Retorna uma tarefa ou `404` para ID válido inexistente.                            |
+| `PATCH /task/:id`              | Atualiza `title`, `done` e/ou `projectId`; campos omitidos permanecem inalterados. |
+| `DELETE /task/:id`             | Exclui a tarefa e retorna `204`.                                                   |
+| `POST /task/:id/tags/:tagId`   | Associa uma tag existente e retorna a tarefa.                                      |
+| `DELETE /task/:id/tags/:tagId` | Remove a associação e retorna `204`; a remoção do vínculo é idempotente.           |
+| `GET /task/:id/tags`           | Retorna a tarefa com a lista de tags resolvidas.                                   |
 
-Task expõe `POST /task`, `GET /task`, `GET /task/:id`, `PATCH /task/:id` e `DELETE /task/:id`. A porta `ITaskRepository` define `findAll`, `findById`, `create`, `update` e `delete`. As escritas recebem entidades; busca e exclusão usam `Id`.
+Em `PATCH`, `projectId: null` remove o projeto; omitir o campo mantém a associação. `title` e `done` não aceitam `null`. O título deve ter conteúdo não vazio após remover espaços para validação. O campo `tagIds` na resposta contém strings e é mantido pelas rotas de associação, não pelo PATCH comum.
 
-`TaskModule` registra `ITaskRepository` com a implementação `PrismaTaskRepository` e importa `TagModule` para consultar tags. Tag verifica o uso de seus IDs pela própria porta de repositório, sem depender do módulo Task. `TaskMapper` reconstrói os IDs das tags pela tabela `TaskTag`; as alterações de tarefa e associações são gravadas em transação, aplicando apenas as associações adicionadas ou removidas desde a leitura para preservar alterações concorrentes.
+## Relações e persistência
 
-Tags são associadas por ID e persistidas no SQLite; a desassociação é idempotente. Na atualização, `projectId: null` remove o projeto, enquanto omiti-lo o mantém. Consulte [MODULE_TAG.md](./MODULE_TAG.md) para o escopo e as pendências.
+Project e Task são agregados separados. Na criação e na transferência de tarefas, o repositório verifica a existência e a capacidade do projeto dentro da transação. Consulte [MODULE_PROJECT.md](./MODULE_PROJECT.md) para as regras e limitações.
 
-## Convenções aplicadas
+Task guarda IDs de tags, não uma cópia de seus dados. `TagModule` verifica o uso pela própria porta de repositório e não importa `TaskModule`. `TaskMapper` reconstrói os IDs da tabela `TaskTag`; o repositório aplica em transação as associações adicionadas ou removidas desde a leitura. Isso preserva alterações em tags diferentes de uma cópia anterior, mas não constitui controle geral de versão para todas as alterações concorrentes.
 
-- `Id` e exceções de domínio vivem em `shared/domain`. O domínio não conhece HTTP nem Prisma.
-- `create` inicializa os valores de uma nova tarefa; `restore` reconstrói estado existente. A serialização converte IDs para strings.
+## Convenções
+
+- `Id` e exceções de domínio vivem em `shared/domain`; o domínio não conhece HTTP nem Prisma.
+- `create` inicializa uma tarefa; `restore` reconstrói estado persistido. `toJson()` transforma IDs em strings.
 - DTOs ficam em `application/dto`; o domínio e o repositório não recebem DTOs.
-- Imports usam `@/...`, sem extensão; o mesmo diretório pode usar import relativo sem extensão.
-- `AllExceptionsFilter` converte exceções de domínio em `400`, preserva o status de exceções HTTP e trata erros inesperados como `500`.
-- Novos módulos de recursos seguem o CRUD completo e as regras de testes e validação em [AGENTS.md](../AGENTS.md).
+- `AllExceptionsFilter` traduz exceções de domínio para `400`, preserva o status de exceções HTTP e trata erros inesperados como `500`.
+- O projeto não possui mecanismo de eventos de domínio; Task não publica eventos atualmente.
+
+Veja [MODULE_TAG.md](./MODULE_TAG.md) para regras de associação e exclusão e [PRISMA_INTEGRATION.md](./PRISMA_INTEGRATION.md) para o banco.

@@ -1,9 +1,33 @@
 # Persistência com Prisma ORM 7
 
-O schema está em `prisma/schema.prisma` e a migração inicial em `prisma/migrations`. Os repositórios de Project, Task e Tag implementam as portas de domínio usando Prisma Client. As entidades de domínio não dependem do Prisma; os mappers ficam na infraestrutura de cada módulo.
+> **Estado: implementado.** Project, Task e Tag usam Prisma Client com SQLite. O domínio não importa o Prisma; os repositórios concretos e mappers ficam na infraestrutura de cada módulo.
 
-O módulo global em `src/shared/infrastructure/database` oferece o `PrismaService`, configurado com `@prisma/adapter-better-sqlite3`. A URL padrão é `file:./prisma7.db`; use `PRISMA_DATABASE_URL` para alterá-la. O banco anterior `app.db` não é importado automaticamente.
+## Componentes
 
-Para iniciar um banco novo, crie o arquivo SQLite vazio, execute `pnpm db:migrate` e `pnpm db:generate`. O client é gerado em `src/generated/prisma`, diretório ignorado pelo Git; não edite esses arquivos. O build e os testes executam a geração automaticamente. Ao alterar o schema, crie uma migração com `pnpm exec prisma migrate dev --name <nome>` e gere o client novamente.
+- `prisma/schema.prisma` descreve os modelos `Project`, `Task`, `Tag` e `TaskTag`.
+- `prisma/migrations/` contém a migração inicial e as futuras alterações de schema.
+- `src/shared/infrastructure/database` oferece o `PrismaService` global, usando `@prisma/adapter-better-sqlite3`.
+- `src/generated/prisma` contém o client gerado. O diretório é ignorado pelo Git e seus arquivos não devem ser editados manualmente.
 
-A gravação de tarefas e associações usa transação. O projeto verifica a capacidade no mesmo fluxo, e a chave estrangeira restringe a exclusão de uma tag em uso. As regras de domínio continuam nas entidades.
+## Inicialização local
+
+A URL padrão é `file:./prisma7.db`; `PRISMA_DATABASE_URL` permite selecionar outro arquivo SQLite. O banco anterior `app.db` não é importado automaticamente.
+
+Para inicializar o banco padrão em um checkout novo:
+
+```bash
+pnpm install
+node -e "require('node:fs').closeSync(require('node:fs').openSync('prisma7.db', 'a'))"
+pnpm db:migrate
+pnpm db:generate
+```
+
+O comando de criação abre o arquivo em modo de acréscimo e não apaga seu conteúdo se ele já existir. Para uma URL diferente, crie o arquivo correspondente antes de aplicar a migração. Build, testes e scripts de desenvolvimento regeneram o client; depois de alterar o schema, gere novamente antes de executar o TypeScript diretamente.
+
+Para registrar uma mudança de schema, edite `schema.prisma`, crie uma migração com `pnpm exec prisma migrate dev --name <nome>` e execute `pnpm db:generate`. Para aplicar migrações já existentes, use `pnpm db:migrate`.
+
+## Integridade e transações
+
+Task e suas associações são gravadas em transação. A verificação da capacidade do projeto ocorre nesse fluxo; a chave estrangeira de `TaskTag` restringe a exclusão de uma tag em uso. A regra de negócio permanece na entidade, enquanto o banco protege a integridade das referências. Para as limitações da exclusão de Project e de concorrência, veja [MODULE_PROJECT.md](./MODULE_PROJECT.md).
+
+Os testes de integração e de ponta a ponta criam arquivos SQLite temporários e aplicam as migrações, sem usar o banco local da aplicação. A imagem Docker inclui um banco inicializado; o Compose monta um volume em `/app/data` para persistir o arquivo do container.

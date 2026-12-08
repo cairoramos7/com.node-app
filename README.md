@@ -16,7 +16,7 @@ infrastructure/      # Nest controllers, Prisma repositories, anything framework
 
 The domain depends only on its own domain and `shared/domain`. Application orchestrates domain ports (including ports from other modules when needed); infrastructure provides framework and persistence adapters. The current application layer uses Nest injection and exceptions. See `AGENTS.md` for the complete rules.
 
-Full conventions for any agent or contributor working in this repo are in [`AGENTS.md`](./AGENTS.md). A detailed walkthrough of how the rules apply in practice, using the `Task` module as the reference, is in [`docs/TASK_MODULE_STRUCTURE.md`](./docs/TASK_MODULE_STRUCTURE.md). Guides for other modules (some implemented, some still exercises) are in `docs/MODULE_*.md`, and [`docs/PRISMA_INTEGRATION.md`](./docs/PRISMA_INTEGRATION.md) covers the database wiring in detail.
+Full conventions for any agent or contributor working in this repo are in [`AGENTS.md`](./AGENTS.md). A detailed walkthrough of how the rules apply in practice, using the `Task` module as the reference, is in [`docs/TASK_MODULE_STRUCTURE.md`](./docs/TASK_MODULE_STRUCTURE.md). The [documentation index](./docs/README.md) distinguishes implemented modules from proposed exercises, and [`docs/PRISMA_INTEGRATION.md`](./docs/PRISMA_INTEGRATION.md) covers the database wiring in detail.
 
 ## Stack
 
@@ -62,7 +62,7 @@ pnpm start:prod
 - `POST /tag`, `GET /tag`, `GET /tag/:id`, `PATCH /tag/:id`, `DELETE /tag/:id`
 - `POST /task/:id/tags/:tagId`, `DELETE /task/:id/tags/:tagId`, `GET /task/:id/tags`
 
-A tag in use by a task cannot be deleted (`400`); a missing tag returns `404`. See [`docs/MODULE_TAG.md`](./docs/MODULE_TAG.md) for remaining work.
+A tag in use by a task cannot be deleted (`400`); a missing tag returns `404`. See [`docs/MODULE_TAG.md`](./docs/MODULE_TAG.md) for association and deletion rules.
 
 Project, Task and Tag use Prisma 7 with SQLite. A project’s task limit is fixed at creation and enforced when tasks are created or moved.
 
