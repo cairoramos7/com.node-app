@@ -132,4 +132,4 @@ Dá pra imaginar um atalho: `CreateTaskUseCase` chamando `this.mailSender.send(.
 
 ## Se quiser ir além (opcional)
 
-Trocar `ConsoleMailSender` por um envio de verdade com `nodemailer` ou um serviço como Resend/SendGrid — é só uma nova implementação de `IMailSender` e trocar o binding no `SharedModule`, igual a troca do `InMemoryTaskRepository` por `PrismaTaskRepository` (`docs/PRISMA_INTEGRATION.md`).
+Trocar `ConsoleMailSender` por um envio de verdade com `nodemailer` ou um serviço como Resend/SendGrid — implemente `IMailSender` para o serviço escolhido e registre a implementação no `SharedModule`.

@@ -14,7 +14,7 @@ Task e Project são agregados separados: `Task.projectId` guarda um `Id` ou `nul
 
 Task expõe `POST /task`, `GET /task`, `GET /task/:id`, `PATCH /task/:id` e `DELETE /task/:id`. A porta `ITaskRepository` define `findAll`, `findById`, `create`, `update` e `delete`. As escritas recebem entidades; busca e exclusão usam `Id`.
 
-`TaskModule` registra `ITaskRepository` com a implementação `PrismaTaskRepository` e importa `TagModule` para consultar tags. Tag verifica o uso de seus IDs pela própria porta de repositório, sem depender do módulo Task. `TaskMapper` reconstrói os IDs das tags pela tabela `TaskTag`; as alterações de tarefa e associações são gravadas em transação, aplicando apenas as associações adicionadas ou removidas desde a leitura para preservar alterações concorrentes. `InMemoryTaskRepository` continua disponível para testes.
+`TaskModule` registra `ITaskRepository` com a implementação `PrismaTaskRepository` e importa `TagModule` para consultar tags. Tag verifica o uso de seus IDs pela própria porta de repositório, sem depender do módulo Task. `TaskMapper` reconstrói os IDs das tags pela tabela `TaskTag`; as alterações de tarefa e associações são gravadas em transação, aplicando apenas as associações adicionadas ou removidas desde a leitura para preservar alterações concorrentes.
 
 Tags são associadas por ID e persistidas no SQLite; a desassociação é idempotente. Na atualização, `projectId: null` remove o projeto, enquanto omiti-lo o mantém. Consulte [MODULE_TAG.md](./MODULE_TAG.md) para o escopo e as pendências.
 

@@ -33,7 +33,7 @@ src/modules/user/
     ├── controller/
     │   └── user.controller.ts
     └── repository/
-        └── in-memory-user.repository.ts
+        └── prisma-user.repository.ts
 
 src/shared/domain/value-object/
 └── email.vo.ts
@@ -206,9 +206,9 @@ export class GetUserByIdUseCase {
 }
 ```
 
-### 6. `infrastructure/repository/in-memory-user.repository.ts`
+### 6. `infrastructure/repository/prisma-user.repository.ts`
 
-Igual `InMemoryTaskRepository`: `Map<string, User>`, chave por `user.id.toValue()`, devolve a entidade direto, nunca spread.
+Implemente `IUserRepository` com Prisma, usando um mapper para converter entre os dados persistidos e a entidade `User`; siga o padrão de `PrismaTaskRepository`.
 
 ### 7. `infrastructure/controller/user.controller.ts`
 
@@ -222,7 +222,7 @@ Igual `TaskController`: injeta os use cases, devolve `user.toJson()`.
     providers: [
         CreateUserUseCase,
         GetUserByIdUseCase,
-        { provide: IUserRepository, useClass: InMemoryUserRepository },
+        { provide: IUserRepository, useClass: PrismaUserRepository },
     ],
 })
 export class UserModule {}

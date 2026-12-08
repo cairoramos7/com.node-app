@@ -31,8 +31,8 @@ infrastructure/    # controllers, mappers e implementações de repositório
 ## Convenções
 
 - **Arquivos e imports:** use kebab-case e o alias `@/...`, sem extensão. Import no mesmo diretório pode ser relativo, sem extensão; imports com `../` usam alias. O build usa Nest CLI com rspack e `moduleResolution: "bundler"`.
-- **Entidade:** construtor privado, criação por `Entity.create(id, props)` e validação no construtor. Use `restore` para reconstruir estado persistido quando criação tiver valores padrão. Métodos que alteram estado aplicam as mudanças e chamam `validate()` ao final; uma falha deve preservar o estado válido anterior, inclusive em repositórios em memória que armazenam referências.
-- **Repositório:** porta em `domain/repository` como `abstract class`, usada como token Nest, sem `Symbol` nem `@Inject`. Escritas `create` e `update` recebem e devolvem entidades, nunca DTOs nem `id` separado de dados. Consultas por ID e exclusão podem receber `Id`, como em Task e Project. Os contratos dos repositórios em memória e persistentes devem ser equivalentes.
+- **Entidade:** construtor privado, criação por `Entity.create(id, props)` e validação no construtor. Use `restore` para reconstruir estado persistido quando criação tiver valores padrão. Métodos que alteram estado aplicam as mudanças e chamam `validate()` ao final; uma falha deve preservar o estado válido anterior, inclusive quando a entidade já foi carregada por um repositório.
+- **Repositório:** porta em `domain/repository` como `abstract class`, usada como token Nest, sem `Symbol` nem `@Inject`. Escritas `create` e `update` recebem e devolvem entidades, nunca DTOs nem `id` separado de dados. Consultas por ID e exclusão podem receber `Id`, como em Task e Project.
 - **DTO:** fica em `application/dto` e usa `class-validator`; não entra no domínio nem no repositório. A validação de entrada não substitui os invariantes da entidade.
 - **Exceções de domínio:** estendem `DomainException` de `shared/domain/exception`; nunca use `Error` puro nem exceções HTTP no domínio. `AllExceptionsFilter` traduz as exceções para HTTP.
 - **Controller:** recebe e valida entrada, chama casos de uso e serializa entidades com `toJson()`. Não devolva entidades ou value objects diretamente nem coloque regras de negócio no controller ou no caso de uso.
@@ -40,7 +40,7 @@ infrastructure/    # controllers, mappers e implementações de repositório
 
 ## Persistência e integração
 
-- Confirme qual implementação está registrada no módulo. Atualmente Project, Task e Tag usam Prisma ORM 7 com SQLite. Repositórios em memória perdem dados ao reiniciar.
+- Confirme qual implementação está registrada no módulo. Atualmente Project, Task e Tag usam Prisma ORM 7 com SQLite.
 - Não considere um recurso persistido apenas porque existe em uma entidade: confira `prisma/schema.prisma`, migrações, mappers e operações de leitura/escrita, incluindo associações e reconstrução completa do estado. Registre alterações de schema em migrações Prisma, gere novamente o client e teste-as. Nunca edite o client gerado manualmente.
 - Ao alterar uma entidade ou associação, mantenha coerentes DTOs, casos de uso, serialização, todas as implementações de repositório relevantes e consumidores. Documente limitações reais e não oculte perda de dados em adaptadores alternativos.
 

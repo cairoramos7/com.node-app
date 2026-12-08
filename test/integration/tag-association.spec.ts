@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createTestDatabase } from './test-database';
 import { NotFoundException } from '@nestjs/common';
 import { DeleteTagUseCase } from '@/modules/tag/application/use-case/delete-tag.use-case';
 import { TagInUseException } from '@/modules/tag/domain/exception/tag-in-use.exception';
 import { Tag } from '@/modules/tag/domain/entity/tag.entity';
-import { InMemoryTagRepository } from '@/modules/tag/infrastructure/repository/in-memory-tag.repository';
-import { InMemoryTaskRepository } from '@/modules/task/infrastructure/repository/in-memory-task.repository';
+import { PrismaTagRepository } from '@/modules/tag/infrastructure/repository/prisma-tag.repository';
+import { PrismaTaskRepository } from '@/modules/task/infrastructure/repository/prisma-task.repository';
 import { AddTagToTaskUseCase } from '@/modules/task/application/use-case/add-tag-to-task.use-case';
 import { GetTaskTagsUseCase } from '@/modules/task/application/use-case/get-task-tags.use-case';
 import { RenameTagUseCase } from '@/modules/tag/application/use-case/rename-tag.use-case';
@@ -12,11 +13,17 @@ import { Task } from '@/modules/task/domain/entity/task.entity';
 import { Id } from '@/shared/domain/value-object/id.vo';
 
 describe('tag association', () => {
+    let database: ReturnType<typeof createTestDatabase>;
+
+    beforeAll(() => {
+        database = createTestDatabase();
+    }, 30000);
+    afterAll(async () => {
+        await database?.close();
+    });
     it('resolves renamed tags and avoids duplicate associations', async () => {
-        const tasks = new InMemoryTaskRepository();
-        const tags = new InMemoryTagRepository((id) => {
-            return tasks.isTagInUse(id);
-        });
+        const tasks = new PrismaTaskRepository(database.client);
+        const tags = new PrismaTagRepository(database.client);
         const tag = await tags.create(Tag.create(Id.generate(), { name: 'Urgente', color: 'red' }));
         const task = await tasks.create(Task.create(Id.generate(), { title: 'Tarefa' }));
         const addTag = new AddTagToTaskUseCase(tasks, tags);
@@ -33,10 +40,8 @@ describe('tag association', () => {
     });
 
     it('rejects missing tasks and tags', async () => {
-        const tasks = new InMemoryTaskRepository();
-        const tags = new InMemoryTagRepository((id) => {
-            return tasks.isTagInUse(id);
-        });
+        const tasks = new PrismaTaskRepository(database.client);
+        const tags = new PrismaTagRepository(database.client);
         const task = await tasks.create(Task.create(Id.generate(), { title: 'Tarefa' }));
         const addTag = new AddTagToTaskUseCase(tasks, tags);
         await expect(
@@ -48,19 +53,14 @@ describe('tag association', () => {
     });
 
     it('keeps the original name when renaming fails', async () => {
-        const tasks = new InMemoryTaskRepository();
-        const tags = new InMemoryTagRepository((id) => {
-            return tasks.isTagInUse(id);
-        });
+        const tags = new PrismaTagRepository(database.client);
         const tag = await tags.create(Tag.create(Id.generate(), { name: 'Urgente', color: 'red' }));
         await expect(new RenameTagUseCase(tags).execute(tag.id.toValue(), ' ')).rejects.toThrow();
         expect((await tags.findById(tag.id))?.name).toBe('Urgente');
     });
     it('rejects deletion while a tag is associated and allows it after removal', async () => {
-        const tasks = new InMemoryTaskRepository();
-        const tags = new InMemoryTagRepository((id) => {
-            return tasks.isTagInUse(id);
-        });
+        const tasks = new PrismaTaskRepository(database.client);
+        const tags = new PrismaTagRepository(database.client);
         const tag = await tags.create(Tag.create(Id.generate(), { name: 'Urgente', color: 'red' }));
         const task = await tasks.create(Task.create(Id.generate(), { title: 'Tarefa' }));
         await new AddTagToTaskUseCase(tasks, tags).execute(task.id.toValue(), tag.id.toValue());

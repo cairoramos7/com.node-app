@@ -14,7 +14,7 @@ A associação verifica se tarefa e tag existem, evita duplicatas e permite desa
 
 `DELETE /tag/:id` deve retornar `204` para uma tag sem tarefas associadas. Uma tag em uso não pode ser excluída: o caso de uso consulta o uso pela porta `ITagRepository` e a entidade Tag aplica a regra, lançando uma exceção de domínio (traduzida para `400`). Um ID válido sem tag retorna `404`; IDs inválidos seguem a validação de `Id`.
 
-Prisma 7 e SQLite armazenam as associações na tabela `TaskTag`, cuja chave estrangeira restringe a exclusão de tags em uso, inclusive em operações concorrentes. O repositório Prisma de Task preserva os IDs associados em transação. Os repositórios em memória continuam disponíveis para testes.
+Prisma 7 e SQLite armazenam as associações na tabela `TaskTag`, cuja chave estrangeira restringe a exclusão de tags em uso, inclusive em operações concorrentes. O repositório Prisma de Task preserva os IDs associados em transação.
 
 ## Estado atual e pendências
 

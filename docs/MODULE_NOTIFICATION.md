@@ -23,7 +23,7 @@ src/modules/notification/
 └── infrastructure/
     ├── controller/notification.controller.ts
     ├── listener/task-notification.listener.ts
-    └── repository/in-memory-notification.repository.ts
+    └── repository/prisma-notification.repository.ts
 ```
 
 ## Passo a passo
@@ -72,8 +72,14 @@ import { OnEvent } from '@nestjs/event-emitter';
 import { Id } from '../../../../shared/domain/value-object/id.vo.js';
 import { INotificationRepository } from '../../domain/repository/notification.repository.interface.js';
 import { Notification } from '../../domain/entity/notification.entity.js';
-import { TASK_CREATED_EVENT, TaskCreatedContract } from '../../../../shared/contracts/task/task-created.contract.js';
-import { TASK_DELETED_EVENT, TaskDeletedContract } from '../../../../shared/contracts/task/task-deleted.contract.js';
+import {
+    TASK_CREATED_EVENT,
+    TaskCreatedContract,
+} from '../../../../shared/contracts/task/task-created.contract.js';
+import {
+    TASK_DELETED_EVENT,
+    TaskDeletedContract,
+} from '../../../../shared/contracts/task/task-deleted.contract.js';
 
 @Injectable()
 export class TaskNotificationListener {
@@ -101,9 +107,8 @@ export class TaskNotificationListener {
 
 ### 3. Resto do módulo
 
-`INotificationRepository`, `InMemoryNotificationRepository`, `GetAllNotificationsUseCase`, `NotificationController` (só `GET /notification`) e `notification.module.ts` seguem o mesmo padrão de `Task`.
+`INotificationRepository`, `PrismaNotificationRepository`, `GetAllNotificationsUseCase`, `NotificationController` (só `GET /notification`) e `notification.module.ts` seguem o mesmo padrão de `Task`.
 
 ### 4. Registro
 
 `NotificationModule` entra em `app.module.ts` junto com `TaskModule`. Precisa do `EventEmitterModule.forRoot()` registrado globalmente (ver pré-requisito no topo) pra o listener funcionar — fora isso, nenhuma mudança no módulo Task, sem import cruzado entre os dois módulos além do tipo do evento.
-

@@ -114,7 +114,7 @@ export class AddCommentToTaskUseCase {
 
 ## Problema real que isso expõe
 
-Com `InMemoryTaskRepository`, guardar `comments` dentro do `Map<string, Task>` é de graça — é o mesmo objeto JS. Com um banco relacional (Prisma), isso vira duas tabelas (`Task` e `Comment`, com `taskId` como FK), e `TaskMapper.toDomain`/`toPersistence` (ver `docs/PRISMA_INTEGRATION.md`) precisam montar/desmontar a lista de comentários junto com a task, numa única transação — exatamente a consequência de "consistência dentro do aggregate" citada acima.
+Com um banco relacional (Prisma), os comentários podem ser armazenados em uma tabela `Comment` com `taskId` como FK para `Task`; `TaskMapper.toDomain`/`toPersistence` (ver `docs/PRISMA_INTEGRATION.md`) precisam montar/desmontar a lista de comentários junto com a task, numa única transação — exatamente a consequência de "consistência dentro do aggregate" citada acima.
 
 ## Exercício depois de implementar
 
