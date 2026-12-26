@@ -3,6 +3,8 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { CookieOptions, Express } from 'express';
 import helmet from 'helmet';
+import mongoose from 'mongoose';
+import swaggerUi from 'swagger-ui-express';
 import { Env } from '@/config/env';
 import { LoginUseCase } from '@/modules/auth/application/login.use-case';
 import { RegisterUseCase } from '@/modules/auth/application/register.use-case';
@@ -28,7 +30,9 @@ import { Logger } from '@/shared/domain/logger';
 import { MailSender } from '@/shared/domain/mail-sender';
 import { csrfProtection, issueCsrfToken } from '@/shared/infrastructure/http/csrf';
 import { errorHandler, routeNotFound } from '@/shared/infrastructure/http/error-handler';
+import { openApiDocument } from '@/shared/infrastructure/http/openapi';
 import { limiter } from '@/shared/infrastructure/http/rate-limit';
+import { requestLog } from '@/shared/infrastructure/http/request-log';
 
 export interface AppDependencies {
     env: Env;
@@ -59,9 +63,13 @@ export const createApp = ({ env, mail, log, limits }: AppDependencies): Express 
     app.use(compression());
     app.use(cors({ origin: env.appOrigins, credentials: true }));
 
+    app.use(requestLog(log));
+
     app.get('/api/health', (_request, response) => {
-        response.json({ data: { status: 'ok' } });
+        const up = mongoose.connection.readyState === 1;
+        response.status(up ? 200 : 503).json({ data: { status: up ? 'ok' : 'unavailable' } });
     });
+    app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openApiDocument()));
 
     app.use('/api', limiter(limits.global));
     app.use(express.json({ limit: '32kb' }));
