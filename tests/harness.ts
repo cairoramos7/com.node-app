@@ -16,7 +16,6 @@ export class FakeMail extends MailSender {
 export const env = loadEnv({
     MONGO_URI: 'mongodb://unused',
     PORT: '3000',
-    APP_URL: 'http://localhost:3000',
     APP_ORIGINS: 'http://localhost:3000',
     CSRF_SECRET: 'test-only-csrf-secret-0123456789012345',
     SESSION_TTL_HOURS: '1',

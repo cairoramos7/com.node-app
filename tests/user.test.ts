@@ -11,7 +11,7 @@ afterAll(async () => {
 });
 
 const tokenOf = (text: string | undefined): string => {
-    return text?.split('token=')[1] ?? '';
+    return text?.split('\n').at(-1) ?? '';
 };
 
 describe('user', () => {
