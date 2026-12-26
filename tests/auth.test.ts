@@ -72,3 +72,11 @@ describe('auth', () => {
         expect(broken.body.error.code).toBe('body_malformed');
     });
 });
+
+describe('operations', () => {
+    it('reports health and publishes the API docs', async () => {
+        const health = await request(harness.app).get('/api/health');
+        expect(health.body).toEqual({ data: { status: 'ok' } });
+        expect((await request(harness.app).get('/api-docs/')).status).toBe(200);
+    });
+});
