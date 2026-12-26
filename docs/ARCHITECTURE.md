@@ -64,11 +64,11 @@ dependency container in `app.ts` is the composition root that connects them.
 
 ## Boundaries for this project
 
-| Module | Owns | Does not own |
-| --- | --- | --- |
-| `auth` | Credentials, account registration, login, authenticated identity | Tasks |
-| `task` | Task state, tags, completion and `authorId` | The User entity or password rules |
-| `user` (optional) | Profile-oriented operations | Authentication and token issuance |
+| Module            | Owns                                                             | Does not own                      |
+| ----------------- | ---------------------------------------------------------------- | --------------------------------- |
+| `auth`            | Credentials, account registration, login, authenticated identity | Tasks                             |
+| `task`            | Task state, tags, completion and `authorId`                      | The User entity or password rules |
+| `user` (optional) | Profile-oriented operations                                      | Authentication and token issuance |
 
 `Task.authorId` should remain a plain identifier. The task module must not import
 the `User` entity just to check who owns a task. If it later needs account data,
