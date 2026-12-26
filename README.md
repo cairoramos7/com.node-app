@@ -35,7 +35,6 @@ application core independent from their HTTP and infrastructure adapters.
 | **Package Manager**  | pnpm                          |
 | **Containerization** | Docker, Docker Compose        |
 
-
 ```
 src/
 ├── modules/
