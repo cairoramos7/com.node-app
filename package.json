@@ -12,15 +12,14 @@
         "lint": "eslint . --ext .ts,.js",
         "lint:fix": "eslint . --ext .ts,.js --fix",
         "format": "prettier --write .",
-        "format:check": "prettier --check .",
-        "make:module": "ts-node scripts/make-module.ts"
+        "format:check": "prettier --check ."
     },
     "_moduleAliases": {
         "@src": "src"
     },
     "license": "MIT",
     "engines": {
-        "node": ">=18.0.0"
+        "node": ">=24"
     },
     "dependencies": {
         "bcryptjs": "^3.0.2",
