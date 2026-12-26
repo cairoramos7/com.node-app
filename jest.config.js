@@ -1,15 +1,10 @@
 module.exports = {
     preset: 'ts-jest',
     testEnvironment: 'node',
-    testPathIgnorePatterns: ['/node_modules/', '/dist/'],
-    testMatch: ['**/tests/**/*.test.ts'],
+    roots: ['<rootDir>/src', '<rootDir>/tests'],
+    testMatch: ['**/*.test.ts'],
     moduleNameMapper: {
-        '^@src/app$': '<rootDir>/src/app.ts',
-        '^@src/(.*)$': '<rootDir>/src/$1',
+        '^@/(.*)$': '<rootDir>/src/$1',
     },
-    moduleDirectories: ['node_modules', '<rootDir>'],
-    setupFiles: ['dotenv/config'],
-    setupFilesAfterEnv: ['<rootDir>/tests/jest.setup.js'],
-    globalSetup: '<rootDir>/jest.global-setup.js',
-    globalTeardown: '<rootDir>/jest.global-teardown.js',
+    testTimeout: 30000,
 };

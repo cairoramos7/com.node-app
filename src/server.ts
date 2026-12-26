@@ -1,9 +1,30 @@
-import app from './app';
-import connectDB from './infrastructure/database/mongodb';
+import mongoose from 'mongoose';
+import { createApp } from '@/app';
+import { loadEnv } from '@/config/env';
+import { consoleLogger } from '@/shared/infrastructure/console-logger';
+import { SmtpMailSender } from '@/shared/infrastructure/mail/smtp-mail-sender';
 
-const PORT = process.env.PORT || 5001;
+const start = async (): Promise<void> => {
+    const env = loadEnv(process.env);
+    await mongoose.connect(env.mongoUri);
 
-// Connect to database before listening
-connectDB().then(() => {
-    app.listen(PORT, () => console.log(`Server started on port ${PORT}`));
-});
+    const app = createApp({
+        env,
+        mail: new SmtpMailSender(env.smtpUrl, env.mailFrom),
+        log: consoleLogger,
+        limits: { global: 300, sensitive: 10 },
+    });
+    const server = app.listen(env.port, () => {
+        consoleLogger('info', 'Server started', { port: env.port });
+    });
+
+    const shutdown = (): void => {
+        server.close(() => {
+            void mongoose.disconnect();
+        });
+    };
+    process.once('SIGTERM', shutdown);
+    process.once('SIGINT', shutdown);
+};
+
+void start();
