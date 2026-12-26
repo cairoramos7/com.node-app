@@ -88,13 +88,7 @@ export const createApp = ({ env, mail, log, limits }: AppDependencies): Express 
         userRoutes(
             {
                 updateName: new UpdateNameUseCase(users, getUser),
-                requestEmailChange: new RequestEmailChangeUseCase(
-                    users,
-                    getUser,
-                    hasher,
-                    mail,
-                    env.appUrl
-                ),
+                requestEmailChange: new RequestEmailChangeUseCase(users, getUser, hasher, mail),
                 confirmEmailChange: new ConfirmEmailChangeUseCase(users, getUser),
                 changePassword: new ChangePasswordUseCase(
                     users,

@@ -12,8 +12,7 @@ export class RequestEmailChangeUseCase {
         private readonly users: UserRepository,
         private readonly getUser: GetUserUseCase,
         private readonly hasher: PasswordHasher,
-        private readonly mail: MailSender,
-        private readonly appUrl: string
+        private readonly mail: MailSender
     ) {}
 
     async execute(userId: string, input: { email: string; password: string }): Promise<void> {
@@ -39,7 +38,7 @@ export class RequestEmailChangeUseCase {
         await this.mail.send({
             to: email,
             subject: 'Confirm your new e-mail',
-            text: `Confirm the change: ${this.appUrl}/confirm-email?token=${token}`,
+            text: `Signed in, send this token to POST /api/users/me/email/confirm within one hour:\n${token}`,
         });
     }
 }

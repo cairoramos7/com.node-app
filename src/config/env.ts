@@ -1,7 +1,6 @@
 export interface Env {
     mongoUri: string;
     port: number;
-    appUrl: string;
     appOrigins: string[];
     csrfSecret: string;
     sessionTtlHours: number;
@@ -35,7 +34,6 @@ export const loadEnv = (source: NodeJS.ProcessEnv): Env => {
     return {
         mongoUri: required(source, 'MONGO_URI'),
         port: positiveInteger(source, 'PORT'),
-        appUrl: required(source, 'APP_URL'),
         appOrigins: required(source, 'APP_ORIGINS').split(','),
         csrfSecret,
         sessionTtlHours: positiveInteger(source, 'SESSION_TTL_HOURS'),
