@@ -35,14 +35,6 @@ application core independent from their HTTP and infrastructure adapters.
 | **Package Manager**  | pnpm                          |
 | **Containerization** | Docker, Docker Compose        |
 
-## Architecture
-
-The application follows DDD and Ports & Adapters principles. It is being migrated
-from a layer-first layout to a module-first layout. See [Architecture Documentation](docs/ARCHITECTURE.md)
-for the target map and a safe migration exercise.
-
-The local Artisan-like module scaffolder is described in [Module Generator Documentation](docs/MODULE_GENERATOR.md).
-
 ```
 src/
 ├── modules/
