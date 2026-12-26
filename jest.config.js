@@ -7,4 +7,5 @@ module.exports = {
         '^@/(.*)$': '<rootDir>/src/$1',
     },
     testTimeout: 30000,
+    globalSetup: '<rootDir>/tests/download-mongo.js',
 };
